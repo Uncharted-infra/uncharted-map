@@ -13,6 +13,7 @@ The product is split across two repos so every agent knows where its work goes. 
 
 - UI work goes in `uncharted-site`; anything that needs data, auth, a secret, or harness logic goes in `uncharted-map`.
 - The two meet at the data contract: `uncharted-map` defines the API and data shapes, and `uncharted-site` builds against them (on mock data until the back end lands).
+- Keep it to these two repos. Add a new repo only to deploy another app under the `uncharted.sh` domain, and only with Ayush's OK.
 - One PR touches one repo. If a feature needs both, open one PR in each and link them.
 
 ## Project overview
