@@ -2,10 +2,17 @@
 
 This one file is shared, word for word, by both Uncharted repos (GitHub org `Uncharted-infra`). If you change it, make the same change in the other repo.
 
-| Repo | What it is | Dev port |
-|---|---|---|
-| `uncharted-site` | **uncharted.sh**: public landing site that brings in shop owners. | :3000 |
-| `uncharted-map` | **map.uncharted.sh**: the shop-owner app (auth, onboarding, insights dashboard). | :3001 |
+## Which repo to work in
+
+The product is split across two repos so every agent knows where its work goes. Decide the repo first.
+
+| Repo | What it is | Work that goes here | Dev port |
+|---|---|---|---|
+| `uncharted-map` | **map.uncharted.sh**: the actual shop-owner dashboard and its back end. | Everything behind login: dashboard pages, auth, onboarding, Supabase schema/RLS/migrations, data providers, API routes, secrets, tests. | :3001 |
+| `uncharted-site` | **uncharted.sh**: the public landing site. | Marketing pages only: landing, `/platform`, `/pricing`, nav, copy. No back end, no secrets, no auth. | :3000 |
+
+- If a change needs data, auth, or a secret, it belongs in `uncharted-map`, even when it shows up on the site. The site only links to the map app (via `NEXT_PUBLIC_MAP_ORIGIN`).
+- One PR touches one repo. If a feature needs both, open one PR in each and link them.
 
 ## Project overview
 
