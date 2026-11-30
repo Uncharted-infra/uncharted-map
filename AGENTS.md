@@ -8,11 +8,11 @@ The product is split across two repos so every agent knows where its work goes. 
 
 | Repo | Role | Work that goes here | Dev port |
 |---|---|---|---|
-| `uncharted-site` | **Front end.** The public landing site (uncharted.sh), and where all UI is designed. | Landing, `/platform`, `/pricing`, nav, copy, plus the design of the dashboard UI, agent UI and harness UI. Pages, components, styling, client-side state. No secrets, no auth, no direct database access. | :3000 |
-| `uncharted-map` | **Back-end infra** (map.uncharted.sh). | The harness layer, data (providers, zod schemas, Supabase schema/RLS/migrations), auth, API routes, secrets, and their tests. | :3001 |
+| `uncharted-map` | **The owner dashboard app** (map.uncharted.sh), front and back end. | All dashboard screens (dashboard, agent UI, harness UI), plus the harness layer, data (providers, zod schemas, Supabase schema/RLS/migrations), auth, API routes, secrets, and their tests. | :3001 |
+| `uncharted-site` | **The public landing site only** (uncharted.sh). | Landing, `/platform`, `/pricing`, nav, copy. No dashboard screens, no secrets, no auth, no direct database access. | :3000 |
 
-- UI work goes in `uncharted-site`; anything that needs data, auth, a secret, or harness logic goes in `uncharted-map`.
-- The two meet at the data contract: `uncharted-map` defines the API and data shapes, and `uncharted-site` builds against them (on mock data until the back end lands).
+- Anything a signed-in owner sees or uses goes in `uncharted-map`. Only public marketing pages go in `uncharted-site`.
+- The site only links into the map app (via `NEXT_PUBLIC_MAP_ORIGIN`).
 - Keep it to these two repos. Add a new repo only to deploy another app under the `uncharted.sh` domain, and only with Ayush's OK.
 - One PR touches one repo. If a feature needs both, open one PR in each and link them.
 
@@ -22,7 +22,7 @@ Uncharted is a **platform for independent sweets-shop owners**, not a physical s
 
 Shared stack: Next.js 16 (App Router), React 19, Tailwind v4, TypeScript strict, zod, pnpm. `uncharted-map` adds Supabase (`@supabase/ssr`) and Recharts; `uncharted-site` uses shadcn/ui (base-nova, Base UI primitives).
 
-### uncharted-site (front end)
+### uncharted-site (landing site)
 
 The public site's job is owner acquisition. Copy is **geo-agnostic**: any sweets shop can sign up, so do not add city or neighborhood references.
 
@@ -34,9 +34,9 @@ The public site's job is owner acquisition. Copy is **geo-agnostic**: any sweets
 - Consumer marketplace routes (`/shops`, `/cart`, `/checkout`, `/flavors`, `/owners`) were built and then **cut**. Do not restore them without Ayush's direction. The seed data layer stays for future reuse.
 - **No secrets on this app.** No Supabase keys and no auth callbacks. Login and account links go to `NEXT_PUBLIC_MAP_ORIGIN`. Guest-first UX.
 
-### uncharted-map (back end)
+### uncharted-map (owner dashboard)
 
-These are the owner-facing routes the back end serves; their UI is designed in `uncharted-site`. The owner should feel like they gained a business brain, not another admin panel.
+The owner should feel like they gained a business brain, not another admin panel.
 
 - `/login` `/signup`: Supabase auth (magic link recommended; Google OAuth optional).
 - `/onboarding`: claim or create a shop.
