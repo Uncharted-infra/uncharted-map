@@ -83,11 +83,15 @@ pnpm build
 
 ```bash
 pnpm lint              # eslint
-pnpm build             # also typechecks (TypeScript strict)
-# no test suite yet; when one is added, list `pnpm test` and the single-test command here
+pnpm typecheck         # TypeScript strict
+pnpm test              # all tests
+pnpm check:env         # check public names and client/server env boundaries
+pnpm build             # production build
+# Single test file:
+pnpm exec node --import tsx --import ./scripts/assert-test-env.ts --test path/to/file.test.ts
 ```
 
-- `pnpm lint` + `pnpm build` (plus tests, once they exist) must pass before committing.
+- All checks above must pass before committing.
 - Run `pnpm dev` and check the change in the browser.
 - Never delete, weaken, or rewrite a test to make a change pass.
 - Do not claim that an interrupted or timed-out run passed.
