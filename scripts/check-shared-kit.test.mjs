@@ -93,3 +93,12 @@ test("gallery work email accepts ordinary addresses and surrounding whitespace",
     assert.equal(isValidWorkEmail(email), true, email);
   }
 });
+
+test("gallery work email accepts ampersands without accepting empty domain labels", () => {
+  assert.equal(isValidWorkEmail("ops&sales@example.com"), true);
+  assert.equal(isValidWorkEmail("owner@.com"), false);
+});
+
+test("gallery work email accepts punycode top-level domains", () => {
+  assert.equal(isValidWorkEmail("owner@example.xn--p1ai"), true);
+});

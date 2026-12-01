@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
-const workEmailSchema = z.string().trim().email().refine(email =>
-  email.slice(email.lastIndexOf("@") + 1).split(".").every(label => domainLabel.test(label))
-);
+// HTML email syntax, retaining the gallery's dotted-domain requirement.
+// https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/email#basic_validation
+const workEmailPattern = /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)+$/i;
+const workEmailSchema = z.string().trim().regex(workEmailPattern);
 
 /** @param {unknown} value */
 export function isValidWorkEmail(value) {
