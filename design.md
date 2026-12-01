@@ -56,7 +56,7 @@ Contrast: black/red ≈ **6.36:1**, black/blue ≈ **6.34:1**. White/red and whi
 | Inline gap | `8px` | Icon/label, adjacent small controls |
 | Field gap | `8px` | Label/control/help; `24px` between form fields |
 | Card padding | `24px` default; `16px` compact | Existing Card default/sm intent |
-| Touch target | At least `44 × 44px` | Product standard for touch interactions, not a claim that every WCAG AA target must be 44px |
+| Touch target | At least `44 × 44px` | Product standard on every pointer type, not a claim that every WCAG AA target must be 44px |
 
 No gradients, translucent gray panels, blurred shadows, ornamental chart gradients or a new dark theme. The current generated `.dark` CSS does not define a reviewed second Uncharted theme; design this pilot in light mode.
 
@@ -91,13 +91,13 @@ Preserve the existing size API and variant names. Width is content-driven. The m
 
 | Existing size | Height | Horizontal padding | Text | Icon |
 | --- | --- | --- | --- | --- |
-| `xs` | `32px` | `10px` | `12/16px` | `14px` |
-| `sm` | `36px` | `12px` | `14/20px` | `16px` |
-| `default` | `40px` | `16px` | `14/20px` | `16px` |
+| `xs` | `44px` minimum | `10px` | `12/16px` | `14px` |
+| `sm` | `44px` minimum | `12px` | `14/20px` | `16px` |
+| `default` | `44px` minimum | `16px` | `14/20px` | `16px` |
 | `lg` | `44px` | `32px` | `14/20px` | `16px` |
-| `icon-xs / icon-sm / icon / icon-lg` | `32 / 36 / 40 / 44px` square | Centered | Accessible name required | `14 / 16 / 16 / 16px` |
+| `icon-xs / icon-sm / icon / icon-lg` | `44px` square minimum for every alias | Centered | Accessible name required | `14 / 16 / 16 / 16px` |
 
-Touch layouts use at least 44px targets (`lg`, `icon-lg`, or a responsive min-height/min-width while retaining sensible padding). Do not expose 32px icon targets on the pickup queue. Labels use Instrument Sans 500, never all-caps mono. Use an anchor for navigation and a button for an action.
+Every shared interactive control uses at least a 44 × 44px target on every pointer type, including portal footers. Compact size names retain their typography/padding but no longer reduce the target. Checkbox/radio indicators remain 20px inside real 44px native inputs and clickable labels. Do not rely on pointer-coarse CSS for target geometry. Labels use Instrument Sans 500, never all-caps mono. Use an anchor for navigation and a button for an action.
 
 | Variant | Appearance / intended use |
 | --- | --- |
@@ -121,11 +121,11 @@ Disabled rendering replaces the previous `opacity-50` in the shared Button; load
 
 ### Field / form
 
-One form field consists of persistent label, control, optional help and error. Desktop control 40px, touch 44px, white surface, 2px black border, 8px radius, 12px horizontal padding. Use a real label and stable IDs. Required is stated in text. Placeholder never substitutes for label.
+One form field consists of persistent label, control, optional help and error. Control height is always at least 44px, white surface, 2px black border, 8px radius, 12px horizontal padding. Use a real label and stable IDs. Required is stated in text. Placeholder never substitutes for label.
 
 States: rest; focus-visible ring; invalid with an error icon + specific correction beneath; disabled with explicit unavailable context; read-only visually stable and copyable. Preserve user input on errors. A failed submit focuses the error summary or first invalid field. Associate help/error with `aria-describedby`; use `aria-invalid` for validation. Do not preemptively mark untouched fields invalid.
 
-**Reconciled drift:** the previous site Input was a 32px, 1px-border recipe; map Input was 40px with a 2px border. Both now use the same 40px native Input recipe, 2px border, readable disabled state and associated Field labels/help/errors. Touch controls in the gallery are at least 44px; field text is 16px on mobile.
+**Reconciled drift:** the previous site Input was a 32px, 1px-border recipe; map Input was 40px with a 2px border. Both now use the same 44px native Input recipe, 2px border, readable disabled state and associated Field labels/help/errors. Touch controls in the gallery are at least 44px; field text is 16px on mobile.
 
 ### Primitive inventory and behavior contract
 
