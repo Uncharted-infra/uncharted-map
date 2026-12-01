@@ -84,10 +84,11 @@ pnpm build
 ```bash
 pnpm lint              # eslint
 pnpm build             # also typechecks (TypeScript strict)
-# no test suite yet; when one is added, list `pnpm test` and the single-test command here
+pnpm test:kit          # shared-kit parity and drift guard
+pnpm exec node --test --test-name-pattern="contract copies must agree" scripts/check-shared-kit.test.mjs
 ```
 
-- `pnpm lint` + `pnpm build` (plus tests, once they exist) must pass before committing.
+- `pnpm lint` + `pnpm build` + `pnpm test:kit` must pass before committing.
 - Run `pnpm dev` and check the change in the browser.
 - Never delete, weaken, or rewrite a test to make a change pass.
 - Do not claim that an interrupted or timed-out run passed.

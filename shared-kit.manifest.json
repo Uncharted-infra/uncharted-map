@@ -22,7 +22,7 @@
     "src/components/ui/price.tsx": "f41326417d0a7e986d681bd54c77a04b033472f91b944321cf559cd2d5e142be",
     "src/components/ui/separator.tsx": "70b278bbbfd1f0de60dd36f3d2ac5fc257856958f999ab37c4c0c3d77fd63974",
     "src/components/ui/table.tsx": "a5455bb4e924d0288a07f51bfa1637396478471ed36f797e6c15f6586b34b9aa",
-    "scripts/check-shared-kit.mjs": "d7976737cb25984d5fe8af46c130f36940b6a11e2e9fb1adfe20af1ea7401810",
-    "scripts/check-shared-kit.test.mjs": "27ae1764bd3f5e1feb811ef3b724f12525fd89db5a424f1eb8240649d6bafa23"
+    "scripts/check-shared-kit.mjs": "3fc3893ef9dc19738ed8f30b67e2a0f826a8153c6650fd4d986a87bb41e8a0ba",
+    "scripts/check-shared-kit.test.mjs": "e9098279cefcccf5a4da95d3ba838217d678e0e536721775ae686f2f0e0363b1"
   }
 }

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,4 +33,43 @@ test("the build guard rejects local drift and mismatched peer source", async t =
   const crossApp = run(peers[0], "--peer", peers[1]);
   assert.notEqual(crossApp.status, 0);
   assert.match(crossApp.stderr, /Peer differs: src\/components\/ui\/button.tsx/);
+});
+
+test("contract copies must agree before verification or regeneration", async t => {
+  for (const changedCopy of ["design.md", "public/design-system/design.md"]) {
+    const fixture = await mkdtemp(resolve(tmpdir(), "uncharted-contract-test-"));
+    t.after(() => rm(fixture, { recursive: true, force: true }));
+    for (const file of [...Object.keys(manifest.files), "shared-kit.manifest.json"]) {
+      await mkdir(dirname(resolve(fixture, file)), { recursive: true });
+      await writeFile(resolve(fixture, file), await readFile(resolve(root, file)));
+    }
+    const manifestPath = resolve(fixture, "shared-kit.manifest.json");
+    const originalManifest = await readFile(manifestPath, "utf8");
+    const divergent = "A deliberately divergent design contract.\n";
+    await writeFile(resolve(fixture, changedCopy), divergent);
+
+    const regenerated = run(fixture, "--write");
+    assert.notEqual(regenerated.status, 0, changedCopy + " must not be blessed by --write");
+    assert.match(regenerated.stderr, /Design contract copies differ/);
+    assert.equal(await readFile(manifestPath, "utf8"), originalManifest, "failed regeneration must leave the manifest untouched");
+    const verified = run(fixture);
+    assert.notEqual(verified.status, 0);
+    assert.match(verified.stderr, /Design contract copies differ/);
+
+    const forged = JSON.parse(originalManifest);
+    forged.files[changedCopy] = createHash("sha256").update(divergent).digest("hex");
+    const forgedManifest = JSON.stringify(forged, null, 2) + "\n";
+    await writeFile(manifestPath, forgedManifest);
+    const forgedVerification = run(fixture);
+    assert.notEqual(forgedVerification.status, 0, "matching recorded hashes cannot bypass the copy invariant");
+    assert.match(forgedVerification.stderr, /Design contract copies differ/);
+    assert.notEqual(run(fixture, "--write").status, 0);
+    assert.equal(await readFile(manifestPath, "utf8"), forgedManifest);
+
+    const otherCopy = changedCopy === "design.md" ? "public/design-system/design.md" : "design.md";
+    await writeFile(resolve(fixture, otherCopy), divergent);
+    const synchronized = run(fixture, "--write");
+    assert.equal(synchronized.status, 0, synchronized.stderr);
+    assert.equal(run(fixture).status, 0, "matching copies can still be intentionally regenerated");
+  }
 });
