@@ -121,3 +121,52 @@ test("gallery email feedback clears success on invalid resubmission and recovers
     assert.match(feedback.toast, /Demo form accepted/);
   }
 });
+
+test("gallery email syntax covers every review round in validation and feedback", () => {
+  for (const [email, accepted] of [
+    [".owner@example.com", false],
+    ["owner.@example.com", false],
+    ["ops..sales@example.com", false],
+    ["owner@.com", false],
+    ["ops&sales@example.com", true],
+    ["owner@example.xn--p1ai", true],
+  ]) {
+    assert.equal(isValidWorkEmail(email), accepted, email);
+    const feedback = getWorkEmailFeedback(email);
+    assert.equal(feedback.error === "", accepted, email);
+    assert.equal(feedback.toast !== "", accepted, email);
+  }
+});
+
+test("gallery email grammar accepts mailbox punctuation and rejects malformed atoms and DNS labels", () => {
+  for (const email of [
+    "o'connor@example.com",
+    "ops!#$%&'*+-/=?^_`{|}~.sales&support@example.com",
+    "2-owner@7-shop.example",
+    "ops&sales@xn--bcher-kva.example.xn--p1ai",
+  ]) {
+    assert.equal(isValidWorkEmail(email), true, email);
+  }
+  for (const email of [
+    ".@example.com", "ops...sales@example.com", "owner@example.com.",
+    "owner@sub..example.com", "owner@under_score.example", "owner@bad#label.example",
+    "owner@example.com,other@example.com", "<owner@example.com>",
+    "ops\n.sales@example.com", "owner@ex\n.ample.com", "owner@exam\rple.com",
+    "ops" + String.fromCharCode(0) + "sales@example.com",
+  ]) {
+    assert.equal(isValidWorkEmail(email), false, email);
+  }
+});
+
+test("gallery email grammar enforces SMTP mailbox and DNS label size boundaries", () => {
+  const local64 = "o".repeat(64);
+  const label63 = "s".repeat(63);
+  const mailbox254 = local64 + "@" + ["a".repeat(63), "b".repeat(63), "c".repeat(61)].join(".");
+  assert.equal(mailbox254.length, 254);
+  for (const email of [local64 + "@example.com", "owner@" + label63 + ".com", mailbox254]) {
+    assert.equal(isValidWorkEmail(email), true, email);
+  }
+  for (const email of [local64 + "o@example.com", "owner@" + label63 + "s.com", mailbox254 + "c"]) {
+    assert.equal(isValidWorkEmail(email), false, email);
+  }
+});
