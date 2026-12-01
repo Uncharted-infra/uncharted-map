@@ -75,8 +75,22 @@
 .uc-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }.uc-swatch-color { height: 88px; border: 2px solid #000; border-radius: 8px; margin-bottom: 8px; box-shadow: 3px 3px #000; }.uc-swatch p { font-size: 12px; }.uc-swatch code { font: 11px var(--font-space-mono), monospace; }.uc-type-specimen { border-bottom: 1px solid #e6d2a6; padding: 16px 0; }.uc-type-specimen:last-child { border-bottom: 0; }.uc-type-specimen p + p { margin-top: 8px; }
 .uc-toast { position: fixed; z-index: 100; right: 24px; bottom: 24px; max-width: min(440px, calc(100vw - 32px)); display: flex; align-items: center; gap: 16px; background: #3d8bff; color: #000; border: 2px solid #000; border-radius: 8px; box-shadow: 4px 4px #000; padding: 16px; font-size: 14px; }.uc-toast p { flex: 1; }.uc-kit-footer { padding-top: 32px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; }.uc-kit-footer a { text-decoration: underline; }
 .uc-demo-marquee { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 16px; padding: 16px; border-block: 2px solid #000; background: #3d8bff; font: 700 12px var(--font-space-mono), monospace; }
+.uc-sheet { position: fixed; z-index: 81; inset-block: 0; width: min(420px, calc(100vw - 24px)); max-height: 100dvh; padding: 24px; display: flex; flex-direction: column; gap: 20px; background: #fff; color: #000; border: 2px solid #000; font: 400 16px/26px var(--font-instrument), sans-serif; transition: transform 160ms ease-out; }
+.uc-sheet-right { right: 0; box-shadow: -4px 0 #000; }
+.uc-sheet-left { left: 0; box-shadow: 4px 0 #000; }
+.uc-sheet-bottom { inset: auto 0 0; width: 100%; max-height: 85dvh; border-radius: 8px 8px 0 0; box-shadow: 0 -4px #000; }
+.uc-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+.uc-sheet-right[data-starting-style], .uc-sheet-right[data-ending-style] { transform: translateX(100%); }
+.uc-sheet-left[data-starting-style], .uc-sheet-left[data-ending-style] { transform: translateX(-100%); }
+.uc-sheet-bottom[data-starting-style], .uc-sheet-bottom[data-ending-style] { transform: translateY(100%); }
+.uc-sheet :focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .uc-sheet { transition: none; }.uc-sheet[data-starting-style], .uc-sheet[data-ending-style] { transform: none; } }
 .uc-spin { animation: uc-spin 1s linear infinite; }@keyframes uc-spin { to { transform: rotate(360deg); } }
 @media (pointer: coarse) { .uc-kit button, .uc-kit input:not([type=checkbox]):not([type=radio]), .uc-kit select { min-height: 44px; }.uc-kit button:has(>svg:only-child) { min-width: 44px; }.uc-kit input, .uc-kit select, .uc-kit textarea { font-size: 16px; }.uc-switch-row { padding-block: 4px; }.uc-switch { height: 44px; display: flex; align-items: center; } }
 @media (max-width: 1100px) { .uc-kit-main { padding: 32px; }.uc-kit-hero { grid-template-columns: 1fr; }.uc-kit-stamp { display: none; }.uc-grid-3, .uc-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }.uc-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .uc-kit-header { padding: 16px 20px; flex-wrap: wrap; }.uc-kit-body { display: block; }.uc-kit-sidebar { height: auto; position: static; padding: 16px 20px; border-right: 0; border-bottom: 2px solid #000; }.uc-kit-sidebar > p { display: none; }.uc-kit-sidebar nav { display: flex; overflow-x: auto; margin: 0; gap: 4px; }.uc-kit-sidebar nav a { flex-shrink: 0; }.uc-kit-main { padding: 32px 20px; }.uc-kit-hero { padding-bottom: 32px; }.uc-grid, .uc-grid-3, .uc-grid-4 { grid-template-columns: minmax(0, 1fr); }.uc-demo-surface, .uc-answer, .uc-metric { padding: 20px; }.uc-kit h2 { font-size: 28px; line-height: 36px; }.uc-section-header { gap: 12px; }.uc-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }.uc-toast { right: 16px; bottom: 16px; }.uc-tab { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .uc-kit *, .uc-kit *::before, .uc-kit *::after, .uc-dialog *, .uc-popover * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+@media (pointer: coarse) { .uc-dialog button, .uc-popover button, .uc-sheet button, .uc-sheet a { min-height: 44px; }.uc-dialog input, .uc-popover input, .uc-sheet input, .uc-sheet select, .uc-sheet textarea { font-size: 16px; } }
+
+.uc-tab[data-disabled] { border: 2px dashed #000; background: #e6d2a6; cursor: not-allowed; }

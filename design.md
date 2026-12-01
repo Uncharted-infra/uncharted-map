@@ -149,6 +149,31 @@ The Figma file already includes Button, Badge, Price, Separator, Card, Input, Ac
 | Empty state | What is absent, why when known, one useful next action; distinguish “no records” from “no permission” and “failed to load” |
 | Marquee | Decorative/trend content only; duplicate tracks hidden from screen readers; pause control for persistent movement and static reduced-motion fallback |
 
+### Controlled Tabs and modal Sheet/Drawer
+
+`Tabs` retains uncontrolled `defaultValue` and adds controlled `value` / `onValueChange`, an accessible `label`, optional `className`, and per-tab `disabled`. An external control can update the selected panel without replacing tabs with Buttons. Do not switch between controlled and uncontrolled modes during a component's lifetime. Base UI intentionally keeps disabled tabs arrow-focusable for discoverability, but click/Space cannot activate them; retain this primitive behavior rather than writing a competing keyboard handler.
+
+```tsx
+const [tab, setTab] = useState("overview");
+<Tabs value={tab} onValueChange={setTab} label="Dashboard preview" tabs={[
+  { value: "overview", label: "Overview", content: <Overview /> },
+  { value: "orders", label: "Orders", content: <Orders /> },
+]} />
+```
+
+`Sheet` uses Base UI Dialog semantics with `side="left" | "right" | "bottom"` (right by default). `Drawer` has the same API and defaults to bottom. Dialog and panel close controls are always at least 44px tall; icon closes are 44px square, including portal-rendered controls outside the gallery root. Both accept `title`, `description`, `children`, optional `footer`, a `triggerLabel` or custom `trigger`, and controlled `open/onOpenChange` or uncontrolled `defaultOpen`. They provide a visible Close panel control, focus trap, background scroll lock, Escape/backdrop dismissal, focus restoration and reduced-motion fallback. These are modal panels, not swipe-to-dismiss gesture components.
+
+```tsx
+const [menuOpen, setMenuOpen] = useState(false);
+<Sheet side="left" title="Navigation" description="Your workspace"
+  triggerLabel="Open menu" open={menuOpen} onOpenChange={setMenuOpen}>
+  <a href="/dashboard" onClick={() => setMenuOpen(false)}>Overview</a>
+</Sheet>
+<Drawer triggerLabel="Order actions" title="Order actions" description="Review before changing an order">
+  <OrderActions />
+</Drawer>
+```
+
 ## 4. Product building blocks
 
 These are compositions of the shared primitives, exported from `src/components/shared-kit/controls.tsx`. They are not backend feature implementations. Copy and sample amounts in any future specimens must be labeled fictional/demo data.
