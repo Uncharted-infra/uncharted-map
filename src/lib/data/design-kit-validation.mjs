@@ -9,3 +9,11 @@ const workEmailSchema = z.string().trim().regex(workEmailPattern);
 export function isValidWorkEmail(value) {
   return workEmailSchema.safeParse(value).success;
 }
+
+/** @param {unknown} value */
+export function getWorkEmailFeedback(value) {
+  if (!isValidWorkEmail(value)) {
+    return { error: "Enter a valid email, such as owner@example.com.", toast: "" };
+  }
+  return { error: "", toast: "Demo form accepted. No email was sent." };
+}
