@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Check, Clock3, Package, Sparkles } from "lucide-react";
 import { Alert, Button, Card, CardContent, CardHeader, CardTitle, Drawer, EmptyState, Field, MetricCard, Price, Sheet, StatusBadge, Switch, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow, Tabs } from "@/components/shared-kit/controls";
-import { financialSummary, orderActionLabels, orderStatusLabels, previewInventory, previewMenu, previewShop, prototypePath, type PreviewOrder, type PreviewRole } from "@/lib/data/design-prototype";
+import { financialSummary, nextOrderStatus, orderActionLabels, orderStatusLabels, previewInventory, previewMenu, previewShop, prototypePath, type PreviewOrder, type PreviewRole } from "@/lib/data/design-prototype";
 import { ScreenHeading } from "./common";
 import { usePrototype } from "./provider";
 import { SalesChart } from "./charts";
+import { MotionList } from "@/components/shared-kit/motion";
+import { MotionSurface } from "@/components/shared-kit/motion-surface";
 
 type Props = { role: PreviewRole; notify: (message: string) => void };
 
@@ -35,10 +37,15 @@ export function OrdersScreen({ role, notify }: Props) {
 export function PickupScreen({ role, notify }: Props) {
   const { orders, advanceOrder } = usePrototype();
   const [filter, setFilter] = useState("active");
+  const heading = useRef<HTMLHeadingElement>(null);
   const active = orders.filter(order => !["completed", "cancelled"].includes(order.status));
   const shown = filter === "ready" ? active.filter(order => order.status === "ready") : active;
-  const cards = shown.length ? <div className="uc-pickup-grid">{shown.map(order => <Card key={order.id}><CardHeader><div className="uc-between"><CardTitle>{order.id}</CardTitle><Clock3 size={20} /></div></CardHeader><CardContent><div className="uc-stack"><OrderContents order={order} role={role} /><Button size="lg" className="w-full" onClick={() => { advanceOrder(order.id); notify(`${order.id} updated locally. No notification sent.`); }}>{order.status === "ready" ? <Check /> : <ArrowRight />}{orderActionLabels[order.status]}</Button></div></CardContent></Card>)}</div> : <EmptyState title={filter === "ready" ? "Nothing ready right now" : "You’re all caught up"}>New orders will appear here. Collected orders leave the active queue.</EmptyState>;
-  return <div className="uc-stack uc-proto-stack"><ScreenHeading eyebrow={role === "staff" ? "Counter workspace" : "Pickup queue"} title="Good things, ready to go.">One clear next action. Check the name and order number before handing over a pickup.</ScreenHeading><div className="uc-grid uc-grid-3"><MetricCard label="Active orders" value={String(active.length)} detail="Not collected or cancelled" /><MetricCard label="Ready now" value={String(active.filter(order => order.status === "ready").length)} detail="Awaiting handover" /><MetricCard label="Collected today" value={String(orders.filter(order => order.status === "completed").length)} detail="Fictional order list" /></div><Tabs label="Pickup status" value={filter} onValueChange={setFilter} tabs={[{ value: "active", label: "All active", content: cards }, { value: "ready", label: "Ready to collect", content: cards }]} /></div>;
+  const cards = <div className="uc-stack"><MotionList className="uc-pickup-grid" label="Demo pickup orders" items={shown.map(order => ({ id: order.id, content: <Card><CardHeader><div className="uc-between"><CardTitle>{order.id}</CardTitle><Clock3 size={20} /></div></CardHeader><CardContent><div className="uc-stack"><MotionSurface key={order.status}><OrderContents order={order} role={role} /></MotionSurface><Button size="lg" className="w-full" onClick={() => {
+    if (order.status === "ready") heading.current?.focus({ preventScroll: true });
+    advanceOrder(order.id);
+    notify(`${order.id}: ${orderStatusLabels[nextOrderStatus[order.status] ?? order.status]}. Updated locally; no notification sent.`);
+  }}>{order.status === "ready" ? <Check /> : <ArrowRight />}{orderActionLabels[order.status]}</Button></div></CardContent></Card> }))} />{!shown.length && <EmptyState title={filter === "ready" ? "Nothing ready right now" : "You’re all caught up"}>New orders will appear here. Collected orders leave the active queue.</EmptyState>}</div>;
+  return <div className="uc-stack uc-proto-stack"><ScreenHeading titleRef={heading} eyebrow={role === "staff" ? "Counter workspace" : "Pickup queue"} title="Good things, ready to go.">One clear next action. Check the name and order number before handing over a pickup.</ScreenHeading><div className="uc-grid uc-grid-3"><MetricCard label="Active orders" value={String(active.length)} detail="Not collected or cancelled" /><MetricCard label="Ready now" value={String(active.filter(order => order.status === "ready").length)} detail="Awaiting handover" /><MetricCard label="Collected today" value={String(orders.filter(order => order.status === "completed").length)} detail="Fictional order list" /></div><Tabs label="Pickup status" value={filter} onValueChange={setFilter} tabs={[{ value: "active", label: "All active", content: cards }, { value: "ready", label: "Ready to collect", content: cards }]} /></div>;
 }
 
 export function MenuScreen({ notify }: Props) {

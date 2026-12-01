@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import type { Ref } from "react";
 import { Alert, Button, EmptyState, Skeleton } from "@/components/shared-kit/controls";
+import { MotionSurface } from "@/components/shared-kit/motion-surface";
 import { prototypePath, type PreviewRole, type PreviewState } from "@/lib/data/design-prototype";
 
-export function ScreenHeading({ eyebrow, title, children, action }: { eyebrow: string; title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return <header className="uc-screen-heading"><div><p className="uc-eyebrow">{eyebrow}</p><h1>{title}</h1><p>{children}</p></div>{action}</header>;
+export function ScreenHeading({ eyebrow, title, children, action, titleRef }: { eyebrow: string; title: string; children: React.ReactNode; action?: React.ReactNode; titleRef?: Ref<HTMLHeadingElement> }) {
+  return <MotionSurface><header className="uc-screen-heading"><div><p className="uc-eyebrow">{eyebrow}</p><h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{title}</h1><p>{children}</p></div>{action}</header></MotionSurface>;
 }
 export function DataBoundary({ state, onRetry, children }: { state: PreviewState; onRetry: () => void; children: React.ReactNode }) {
   if (state === "loading") return <section className="uc-demo-surface uc-stack" role="status" aria-label="Loading specimen"><Skeleton /><Skeleton className="uc-skeleton-metric" /><Skeleton /><p>Loading your shop’s information…</p></section>;

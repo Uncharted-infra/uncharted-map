@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Alert, Button, Card, CardContent, Checkbox, EmptyState, Field, Price, Select, StatusBadge } from "@/components/shared-kit/controls";
 import { cartTotals, previewMenu, previewShop, prototypePath } from "@/lib/data/design-prototype";
 import { usePrototype } from "./provider";
+import { MotionList } from "@/components/shared-kit/motion";
 import { ScreenHeading } from "./common";
 
 function OrderTotals() {
@@ -22,7 +23,17 @@ export function ShopScreen({ notify }: { notify: (message: string) => void }) {
 
 export function CartScreen() {
   const { cart, setQuantity } = usePrototype();
-  return <div className="uc-stack uc-proto-stack"><ScreenHeading eyebrow="Customer journey specimen" title="A few good choices.">A cart design only. Quantities are local; nothing is held or reserved.</ScreenHeading>{!cart.length ? <EmptyState title="Your demo cart is empty" action={<Link className="uc-proto-button" href={prototypePath("shop")}>Explore the demo menu ↗</Link>}>Add something from the fictional menu to review quantities and totals.</EmptyState> : <div className="uc-checkout-layout"><div className="uc-stack">{cart.map(line => { const item = previewMenu.find(item => item.id === line.id)!; return <Card key={line.id}><CardContent><div className="uc-cart-line"><div className={`uc-product-stamp uc-product-art-${item.art}`} aria-hidden="true"><ShoppingBag /></div><div className="uc-stack"><strong>{item.name}</strong><Price cents={item.priceCents} /><div className="uc-actions"><Button size="icon-lg" variant="neutral" aria-label={`Decrease ${item.name}`} onClick={() => setQuantity(item.id, line.quantity - 1)}><Minus /></Button><span className="uc-mono" aria-live="polite">{line.quantity}</span><Button size="icon-lg" variant="neutral" aria-label={`Increase ${item.name}`} disabled={line.quantity >= 12} onClick={() => setQuantity(item.id, line.quantity + 1)}><Plus /></Button><Button variant="neutral" onClick={() => setQuantity(item.id, 0)}>Remove {item.name}</Button></div></div><Price cents={item.priceCents * line.quantity} /></div></CardContent></Card>; })}<Link href={prototypePath("shop")} className="uc-proto-link">Keep exploring the demo menu ↗</Link></div><aside className="uc-demo-surface uc-stack"><h2>Your demo order</h2><OrderTotals /><p className="uc-help">Pickup only · no delivery fee · no real payment. Tax is an illustrative flat rate, not a tax calculation service.</p><Link href={prototypePath("checkout")} className="uc-proto-button">Preview checkout <ArrowRight size={16} /></Link></aside></div>}</div>;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const updateQuantity = (id: string, quantity: number, name: string) => {
+    if (quantity <= 0) heading.current?.focus({ preventScroll: true });
+    setQuantity(id, quantity);
+    setAnnouncement(quantity <= 0 ? `${name} removed from the demo cart.` : `${name}: ${quantity} in the demo cart.`);
+  };
+  return <div className="uc-stack uc-proto-stack"><ScreenHeading titleRef={heading} eyebrow="Customer journey specimen" title="A few good choices.">A cart design only. Quantities are local; nothing is held or reserved.</ScreenHeading><p className="sr-only" role="status">{announcement}</p><div className={cart.length ? "uc-checkout-layout" : undefined}><div className="uc-stack"><MotionList label="Demo cart items" items={cart.map(line => {
+    const item = previewMenu.find(item => item.id === line.id)!;
+    return { id: line.id, content: <Card><CardContent><div className="uc-cart-line"><div className={`uc-product-stamp uc-product-art-${item.art}`} aria-hidden="true"><ShoppingBag /></div><div className="uc-stack"><strong>{item.name}</strong><Price cents={item.priceCents} /><div className="uc-actions"><Button size="icon-lg" variant="neutral" aria-label={`Decrease ${item.name}`} onClick={() => updateQuantity(item.id, line.quantity - 1, item.name)}><Minus /></Button><span className="uc-mono">{line.quantity}</span><Button size="icon-lg" variant="neutral" aria-label={`Increase ${item.name}`} disabled={line.quantity >= 12} onClick={() => updateQuantity(item.id, line.quantity + 1, item.name)}><Plus /></Button><Button variant="neutral" onClick={() => updateQuantity(item.id, 0, item.name)}>Remove {item.name}</Button></div></div><Price cents={item.priceCents * line.quantity} /></div></CardContent></Card> };
+  })} />{!cart.length ? <EmptyState title="Your demo cart is empty" action={<Link className="uc-proto-button" href={prototypePath("shop")}>Explore the demo menu ↗</Link>}>Add something from the fictional menu to review quantities and totals.</EmptyState> : <Link href={prototypePath("shop")} className="uc-proto-link">Keep exploring the demo menu ↗</Link>}</div>{!!cart.length && <aside className="uc-demo-surface uc-stack"><h2>Your demo order</h2><OrderTotals /><p className="uc-help">Pickup only · no delivery fee · no real payment. Tax is an illustrative flat rate, not a tax calculation service.</p><Link href={prototypePath("checkout")} className="uc-proto-button">Preview checkout <ArrowRight size={16} /></Link></aside>}</div></div>;
 }
 
 export function CheckoutScreen() {

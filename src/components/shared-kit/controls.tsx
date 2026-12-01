@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import "./shared-kit.css";
+import { FadePanel, MotionBoundary } from "./motion";
 
 export { Button } from "@/components/ui/button";
 export { Input } from "@/components/ui/input";
@@ -101,7 +102,7 @@ export type TabsProps<Value extends string = string> = {
 
 export function Tabs<Value extends string = string>({ tabs, value, defaultValue, onValueChange, label = "Section", className }: TabsProps<Value>) {
   return (
-    <TabsPrimitive.Root
+    <MotionBoundary><TabsPrimitive.Root
       className={className}
       value={value}
       defaultValue={defaultValue ?? tabs.find(tab => !tab.disabled)?.value}
@@ -113,8 +114,8 @@ export function Tabs<Value extends string = string>({ tabs, value, defaultValue,
       <TabsPrimitive.List className="uc-tabs-list" aria-label={label}>
         {tabs.map(tab => <TabsPrimitive.Tab key={tab.value} className="uc-tab" value={tab.value} disabled={tab.disabled}>{tab.label}</TabsPrimitive.Tab>)}
       </TabsPrimitive.List>
-      {tabs.map(tab => <TabsPrimitive.Panel key={tab.value} className="uc-tab-panel" value={tab.value}>{tab.content}</TabsPrimitive.Panel>)}
-    </TabsPrimitive.Root>
+      {tabs.map(tab => <TabsPrimitive.Panel key={tab.value} className="uc-tab-panel" value={tab.value} render={<FadePanel />}>{tab.content}</TabsPrimitive.Panel>)}
+    </TabsPrimitive.Root></MotionBoundary>
   );
 }
 
