@@ -8,6 +8,8 @@ const files = [
   "design.md", "public/design-system/design.md", "docs/design-system.md", "src/app/globals.css",
   "src/app/design-system/page.tsx", "src/lib/utils.ts", "src/lib/fonts.ts", "src/lib/data/design-kit.ts", "src/lib/data/design-kit-validation.mjs",
   "src/components/shared-kit/controls.tsx", "src/components/shared-kit/gallery.tsx", "src/components/shared-kit/shared-kit.css",
+  "src/lib/data/design-kit-motion.mjs", "src/components/shared-kit/motion.tsx", "src/components/shared-kit/motion-surface.tsx",
+  "src/components/shared-kit/motion-features.ts", "src/components/shared-kit/motion-layout-features.ts", "src/components/shared-kit/motion-specimens.tsx",
   ...["accordion", "badge", "button", "card", "input", "label", "marquee", "price", "separator", "table"].map(name => `src/components/ui/${name}.tsx`),
   "scripts/check-shared-kit.mjs", "scripts/check-shared-kit.test.mjs",
 ];

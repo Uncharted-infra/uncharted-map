@@ -7,6 +7,44 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { getWorkEmailFeedback, isValidWorkEmail } from "../src/lib/data/design-kit-validation.mjs";
+import { createMotionPreferenceStore, getMotionPolicy } from "../src/lib/data/design-kit-motion.mjs";
+
+test("mounted motion preference changes update the policy and unsubscribe cleanly", () => {
+  const listeners = new Set();
+  const query = {
+    matches: false,
+    addEventListener: (event, callback) => { assert.equal(event, "change"); listeners.add(callback); },
+    removeEventListener: (event, callback) => { assert.equal(event, "change"); listeners.delete(callback); },
+  };
+  const store = createMotionPreferenceStore(value => { assert.equal(value, "(prefers-reduced-motion: reduce)"); return query; });
+  assert.equal(store.getServerSnapshot(), null);
+  const changes = [];
+  const unsubscribe = store.subscribe(() => changes.push(getMotionPolicy(store.getSnapshot(), true, "list")));
+  for (const matches of [true, false, true]) {
+    query.matches = matches;
+    for (const listener of listeners) listener();
+  }
+  assert.deepEqual(changes, [{ enabled: false, duration: 0 }, { enabled: true, duration: 0.18 }, { enabled: false, duration: 0 }]);
+  unsubscribe();
+  assert.equal(listeners.size, 0);
+  const unavailable = createMotionPreferenceStore(undefined);
+  assert.equal(unavailable.getSnapshot(), null);
+  assert.doesNotThrow(() => unavailable.subscribe(() => {})());
+});
+
+test("motion stays static until features and an explicit no-preference are available", () => {
+  for (const kind of ["control", "panel", "list"]) {
+    for (const reducedMotion of [true, null]) {
+      for (const ready of [true, false]) {
+        assert.deepEqual(getMotionPolicy(reducedMotion, ready, kind), { enabled: false, duration: 0 });
+      }
+    }
+    assert.deepEqual(getMotionPolicy(false, false, kind), { enabled: false, duration: 0 });
+  }
+  assert.deepEqual(getMotionPolicy(false, true, "control"), { enabled: true, duration: 0.12 });
+  assert.deepEqual(getMotionPolicy(false, true, "panel"), { enabled: true, duration: 0.16 });
+  assert.deepEqual(getMotionPolicy(false, true, "list"), { enabled: true, duration: 0.18 });
+});
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(await readFile(resolve(root, "shared-kit.manifest.json"), "utf8"));
