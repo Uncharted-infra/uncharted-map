@@ -1,15 +1,6 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Card, CardContent, CardHeader, CardTitle, MetricCard, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shared-kit/controls";
 import { getOverviewFixture } from "@/lib/data/dashboard-overview";
 import { cn } from "@/lib/utils";
-
-const STAT_FILLS = [
-  "bg-main text-foreground",
-  "bg-blue",
-  "bg-secondary-background",
-  "bg-sand-deep",
-];
 
 export default function DashboardPage() {
   const overview = getOverviewFixture();
@@ -17,23 +8,15 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-xs text-muted-foreground">Fixed demo snapshot · USD · Changes vs previous 7 days</p>
-      <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        {overview.stats.map((stat, index) => (
-          <Card key={stat.label} size="sm" className={cn("min-w-0", STAT_FILLS[index])}>
-            <CardContent>
-              <p className="font-mono text-xs font-bold uppercase">{stat.label}</p>
-              <p className={cn("mt-1 break-words font-bold tabular-nums", index === 3 ? "font-display text-2xl leading-8" : "font-mono text-[32px] leading-10")}>
-                {stat.value}
-              </p>
-              {stat.delta && <p className="font-mono text-xs font-bold">{stat.delta}</p>}
-            </CardContent>
-          </Card>
+      <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 [&>article]:min-w-0 [&_.uc-metric-value]:break-words">
+        {overview.stats.map((stat) => (
+          <MetricCard key={stat.label} label={stat.label} value={stat.value} detail={stat.delta ? `${stat.delta} vs previous 7 days` : "Fixed demo snapshot"} />
         ))}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-mono text-xs font-bold uppercase tracking-wide">
+          <CardTitle className="font-display text-2xl leading-8 font-extrabold">
             <h2>Revenue by day</h2>
           </CardTitle>
         </CardHeader>
@@ -53,8 +36,10 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-          <details>
-            <summary className="w-fit cursor-pointer py-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">View chart data</summary>
+          <Accordion>
+            <AccordionItem>
+              <AccordionTrigger>View chart data</AccordionTrigger>
+              <AccordionContent className="p-0">
             <Table aria-label="Relative daily revenue index">
               <TableHeader>
                 <TableRow>
@@ -71,25 +56,28 @@ export default function DashboardPage() {
                 ))}
               </TableBody>
             </Table>
-          </details>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </CardContent>
       </Card>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-2">
         <Card className="min-w-0 gap-0 overflow-hidden py-0">
           <CardHeader className="border-b-2 border-border bg-sand-deep py-4">
-            <CardTitle className="font-mono text-xs font-bold uppercase tracking-wide">
+            <CardTitle className="font-display text-2xl leading-8 font-extrabold">
               <h2>Top items</h2>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-0">
-            <Table className="border-0" containerProps={{ role: "region", "aria-label": "Top items table, scroll horizontally for all columns", tabIndex: 0, className: "focus-visible:outline-2 focus-visible:-outline-offset-2" }}>
+            <div role="region" aria-label="Top items table, scroll horizontally for all columns" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 [&>div]:overflow-visible">
+            <Table className="border-0">
               <caption className="sr-only">Top items: item name, units sold, and revenue.</caption>
-              <TableHeader className="sr-only">
+              <TableHeader>
                 <TableRow>
                   <TableHead scope="col">Item</TableHead>
-                  <TableHead scope="col">Units sold</TableHead>
-                  <TableHead scope="col">Revenue</TableHead>
+                  <TableHead scope="col" className="text-right">Units sold</TableHead>
+                  <TableHead scope="col" className="text-right">Revenue</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -102,12 +90,13 @@ export default function DashboardPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </CardContent>
         </Card>
 
         <Card className="min-w-0 gap-0 overflow-hidden py-0">
           <CardHeader className="border-b-2 border-border bg-sand-deep py-4">
-            <CardTitle className="font-mono text-xs font-bold uppercase tracking-wide">
+            <CardTitle className="font-display text-2xl leading-8 font-extrabold">
               <h2>Reorder soon</h2>
             </CardTitle>
           </CardHeader>
@@ -116,9 +105,9 @@ export default function DashboardPage() {
               {overview.reorderSoon.map((item) => (
                 <li key={item.name} className="flex items-center justify-between gap-2 text-sm font-medium">
                   <span>{item.name}</span>
-                  <Badge variant={item.daysLeft <= 2 ? "default" : "neutral"} className="px-2 py-0 font-mono font-bold text-foreground">
+                  <StatusBadge tone={item.daysLeft <= 2 ? "attention" : "neutral"}>
                     {item.daysLeft} days
-                  </Badge>
+                  </StatusBadge>
                 </li>
               ))}
             </ul>

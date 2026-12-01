@@ -1,7 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, Progress, StatusBadge } from "@/components/shared-kit/controls";
 import { flavorLabFixture } from "@/lib/data/flavor-lab-fixture";
-import { cn } from "@/lib/utils";
 
 export default function FlavorLabPage() {
   const { trends, pairings } = flavorLabFixture;
@@ -13,42 +11,23 @@ export default function FlavorLabPage() {
         <CardHeader>
           <h2
             id="network-trends-heading"
-            className="font-mono text-xs font-bold uppercase"
+            className="font-display text-2xl leading-8 font-extrabold"
           >
             Trending across the network
           </h2>
         </CardHeader>
         <CardContent>
+          <p className="mb-6 text-xs text-muted-foreground">Fixed demo snapshot · Units indexed to the top flavor · Changes vs previous 7 days</p>
           <ul className="flex flex-col gap-4">
             {trends.map((flavor) => (
-              <li key={flavor.tag} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex">
-                <span className="min-w-0 text-sm font-medium sm:w-28 sm:shrink-0">
-                  {flavor.tag}
-                </span>
-                <div
-                  role="meter"
-                  aria-label={`${flavor.tag} sales last week`}
-                  aria-valuemin={0}
-                  aria-valuemax={maxUnits}
-                  aria-valuenow={flavor.unitsLastWeek}
-                  aria-valuetext={`${flavor.unitsLastWeek} units sold last week`}
-                  className="col-span-2 row-start-2 h-3 min-w-0 flex-1 overflow-hidden rounded-base border-2 border-border bg-sand-deep"
-                >
-                  <div
-                    className="h-full bg-main"
-                    style={{ width: `${Math.round((flavor.unitsLastWeek / maxUnits) * 100)}%` }}
-                  />
+              <li key={flavor.tag} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+                <div className="min-w-0">
+                  <Progress label={`${flavor.tag} · ${flavor.unitsLastWeek} units`} value={Math.round((flavor.unitsLastWeek / maxUnits) * 100)} />
                 </div>
-                <Badge
-                  aria-label={`${flavor.wowPct > 0 ? "Up" : "Down"} ${Math.abs(flavor.wowPct)}% week over week`}
-                  className={cn(
-                    "col-start-2 row-start-1 w-12 px-1 py-0 text-center font-mono text-xs font-bold tabular-nums text-foreground",
-                    flavor.wowPct >= 0 ? "bg-blue" : "bg-main",
-                  )}
-                >
+                <StatusBadge tone={flavor.wowPct >= 0 ? "info" : "attention"}>
                   {flavor.wowPct > 0 ? "+" : ""}
                   {flavor.wowPct}%
-                </Badge>
+                </StatusBadge>
               </li>
             ))}
           </ul>
@@ -59,7 +38,7 @@ export default function FlavorLabPage() {
         <CardHeader>
           <h2
             id="try-next-heading"
-            className="font-mono text-xs font-bold uppercase text-muted-foreground"
+            className="font-display text-2xl leading-8 font-extrabold"
           >
             Try next
           </h2>

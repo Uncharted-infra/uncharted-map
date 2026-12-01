@@ -1,6 +1,8 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
+  Alert,
+  Card,
+  CardContent,
+  StatusBadge,
   Table,
   TableBody,
   TableCaption,
@@ -8,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/shared-kit/controls";
 import { getInventoryDemo } from "@/lib/data/inventory-demo";
 
 export default function InventoryPage() {
@@ -16,26 +18,13 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-blue">
-        <CardContent className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="mt-1 size-3 shrink-0 border-2 border-border bg-secondary-background"
-          />
-          <div>
-            <h2 className="font-display text-xl leading-7 font-extrabold">
-              {recommendation.title}
-            </h2>
-            <p className="mt-0.5 font-mono text-xs font-bold">
-              {recommendation.detail}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <p className="text-xs text-muted-foreground">Fixed demo snapshot · Stock and usage are illustrative</p>
+      <Alert title={recommendation.title} tone="info">{recommendation.detail}</Alert>
 
       <Card className="gap-0 overflow-hidden py-0">
         <CardContent className="px-0">
-          <Table className="min-w-[620px] border-0" containerProps={{ role: "region", "aria-label": "Ingredient stock table, scroll horizontally for all columns", tabIndex: 0, className: "focus-visible:outline-2 focus-visible:-outline-offset-2" }}>
+          <div role="region" aria-label="Ingredient stock table, scroll horizontally for all columns" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 [&>div]:overflow-visible">
+          <Table className="min-w-[620px] border-0">
             <TableCaption className="sr-only">
               Ingredient stock, weekly usage, estimated days left, and reorder status.
             </TableCaption>
@@ -75,13 +64,14 @@ export default function InventoryPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     {item.reorder && (
-                      <Badge className="font-mono font-bold text-foreground">Reorder</Badge>
+                      <StatusBadge tone="attention">Reorder</StatusBadge>
                     )}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>
