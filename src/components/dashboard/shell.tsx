@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { FlaskConical, LayoutDashboard, Package, ReceiptText } from "lucide-react";
-import { Badge, Drawer, NavigationItem } from "@/components/shared-kit/controls";
+import { Badge, Button, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
 
 const LINKS = [
@@ -25,7 +25,7 @@ function getMobileLayout() {
   return window.matchMedia(MOBILE_LAYOUT).matches;
 }
 
-export function DashboardShell({ shop, children }: { shop: Shop; children: React.ReactNode }) {
+export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isSignedIn: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
   const title = LINKS.find((link) => link.href === pathname)?.label
@@ -42,6 +42,12 @@ export function DashboardShell({ shop, children }: { shop: Shop; children: React
     </NavigationItem>
   ));
 
+  const signOut = isSignedIn ? (
+    <form action="/auth/signout" method="post" className="mt-4 border-t-2 border-border pt-4">
+      <Button type="submit" variant="neutral" className="w-full">Sign out</Button>
+    </form>
+  ) : null;
+
   return (
     <div className="mb-1 mr-1 flex min-h-[calc(100dvh-4px)] flex-col rounded-base border-2 border-border bg-sand-deep shadow-shadow lg:flex-row [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2">
       <a href="#dashboard-content" className="sr-only z-10 rounded-base border-2 border-border bg-secondary-background p-3 font-bold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
@@ -56,12 +62,14 @@ export function DashboardShell({ shop, children }: { shop: Shop; children: React
           </div>
         </div>
         <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+        {signOut}
       </aside>
 
       <div className="flex min-h-16 items-center gap-3 border-b-2 border-border px-4 py-2 min-[390px]:px-5 lg:hidden">
         <div className="shrink-0 [&>button]:min-h-11">
           {mobileLayout && <Drawer side="left" triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
             <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+            {signOut}
           </Drawer>}
         </div>
         <div className="min-w-0">
