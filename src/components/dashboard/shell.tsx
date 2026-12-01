@@ -18,7 +18,7 @@ const TOOL_LINKS = [
   { href: "/dashboard/settings", label: "Shop settings", icon: Settings },
 ];
 
-const MOBILE_LAYOUT = "(max-width: 1023px)";
+const MOBILE_LAYOUT = "(width < 64rem)";
 
 function subscribeToMobileLayout(onChange: () => void) {
   const media = window.matchMedia(MOBILE_LAYOUT);
