@@ -60,9 +60,10 @@ const ListItem = React.forwardRef<HTMLLIElement, { item: MotionListItem; classNa
     transition={{ duration: policy.duration, ease }}>{item.content}</m.li>;
 });
 
-/** Stable IDs animate changes, not sorting. Keep totals/status and live announcements outside. */
+/** Stable IDs animate changes, not sorting. Keep totals/status and live announcements outside.
+ * The explicit list role preserves Safari semantics when CSS hides list markers. */
 export function MotionList({ items, label, className, itemClassName }: MotionListProps) {
-  return <MotionBoundary layout><ul className={cn("uc-motion-list", className)} aria-label={label}>
+  return <MotionBoundary layout><ul role="list" className={cn("uc-motion-list", className)} aria-label={label}>
     <AnimatePresence initial={false} mode="popLayout">
       {items.map(item => <ListItem key={item.id} item={item} className={itemClassName} />)}
     </AnimatePresence>

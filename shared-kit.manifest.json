@@ -14,7 +14,7 @@
     "src/components/shared-kit/gallery.tsx": "7ae8b7048e42ce959c260eeabf0138bc6bb2756b556bdd430d99dd695e84217e",
     "src/components/shared-kit/shared-kit.css": "998d38a5914bf0b2f495d922a30893cf4f54de7e4dc1f4e68bceefd399a30c51",
     "src/lib/data/design-kit-motion.mjs": "90c3b803b670507baef749cb390faaa7517ca52a6a7821f7d240c2f108be4328",
-    "src/components/shared-kit/motion.tsx": "45b677bafdebb8646a1d6bbf4d0f2c95a0879bd43b4a88aab8efd292dcfe8a2d",
+    "src/components/shared-kit/motion.tsx": "26296a942a94bca5c4f3b0fc2e149c983562e8cadc6420ef1e154608005fac77",
     "src/components/shared-kit/motion-surface.tsx": "d94536483dff864b604167085272e32eeb2131a7e46b9b76e8ced7d2b6da567c",
     "src/components/shared-kit/motion-features.ts": "0f6cfb26a19524e9abe7762f50737d5f748a149b3ef76e8bb6cc9c75dd91ab6a",
     "src/components/shared-kit/motion-layout-features.ts": "cb93558a26a9038c610346084008df6f70a32c286f943556edbfac4837dd99ca",
@@ -30,6 +30,6 @@
     "src/components/ui/separator.tsx": "70b278bbbfd1f0de60dd36f3d2ac5fc257856958f999ab37c4c0c3d77fd63974",
     "src/components/ui/table.tsx": "a5455bb4e924d0288a07f51bfa1637396478471ed36f797e6c15f6586b34b9aa",
     "scripts/check-shared-kit.mjs": "66a2f8de5e1866efbf255f3757d5f09b70b7e3afda36995789488f901c1a80f7",
-    "scripts/check-shared-kit.test.mjs": "40ca91e6f57f507b186941adee420ad2939bf79140d77698cc7f7b975ce57e6c"
+    "scripts/check-shared-kit.test.mjs": "122f4a5d3a032a06201e5714dc18d23767fa1d7ce0dbf187a43970337368738a"
   }
 }
