@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { isValidWorkEmail } from "../src/lib/data/design-kit-validation.mjs";
+import { getWorkEmailFeedback, isValidWorkEmail } from "../src/lib/data/design-kit-validation.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(await readFile(resolve(root, "shared-kit.manifest.json"), "utf8"));
@@ -101,4 +101,23 @@ test("gallery work email accepts ampersands without accepting empty domain label
 
 test("gallery work email accepts punycode top-level domains", () => {
   assert.equal(isValidWorkEmail("owner@example.xn--p1ai"), true);
+});
+
+test("gallery email feedback clears success on invalid resubmission and recovers", () => {
+  for (const email of ["owner@example.com", "ops&sales@example.com", "owner@example.xn--p1ai"]) {
+    let feedback = { error: "", toast: "" };
+    const submit = value => { feedback = { ...feedback, ...getWorkEmailFeedback(value) }; };
+
+    submit(email);
+    assert.equal(feedback.error, "");
+    assert.match(feedback.toast, /Demo form accepted/);
+
+    submit("owner@.com");
+    assert.match(feedback.error, /Enter a valid email/);
+    assert.equal(feedback.toast, "", "invalid resubmission must remove the prior success");
+
+    submit(email);
+    assert.equal(feedback.error, "", "a corrected submission must remove the prior error");
+    assert.match(feedback.toast, /Demo form accepted/);
+  }
 });
