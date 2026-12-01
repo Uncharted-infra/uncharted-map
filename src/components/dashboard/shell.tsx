@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { BookOpen, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings } from "lucide-react";
 import { Badge, Button, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
@@ -18,20 +18,18 @@ const TOOL_LINKS = [
   { href: "/dashboard/settings", label: "Shop settings", icon: Settings },
 ];
 
-const MOBILE_LAYOUT = "(width < 64rem)";
-
-function subscribeToMobileLayout(onChange: () => void) {
-  const media = window.matchMedia(MOBILE_LAYOUT);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function getMobileLayout() {
-  return window.matchMedia(MOBILE_LAYOUT).matches;
-}
-
 export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isSignedIn: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const subscribeToMobileLayout = useCallback((onChange: () => void) => {
+    // Browser font changes can update CSS layout without a media-query change event.
+    const observer = new ResizeObserver(onChange);
+    if (sidebarRef.current) observer.observe(sidebarRef.current);
+    return () => observer.disconnect();
+  }, []);
+  const getMobileLayout = useCallback(() => (
+    sidebarRef.current !== null && window.getComputedStyle(sidebarRef.current).display === "none"
+  ), []);
   const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
   const title = LINKS.find((link) => link.href === pathname)?.label
     ?? (pathname.startsWith("/dashboard/menu") ? "Menu" : "Settings");
@@ -68,7 +66,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
       <a href="#dashboard-content" className="sr-only z-10 rounded-base border-2 border-border bg-secondary-background p-3 font-bold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <aside className="hidden w-56 shrink-0 border-r-2 border-border p-3 lg:block">
+      <aside ref={sidebarRef} className="hidden w-56 shrink-0 border-r-2 border-border p-3 lg:block">
         <div className="mb-6 flex items-start gap-2 px-1 pt-1">
           <span className="mt-1 inline-block size-5 shrink-0 border-2 border-border bg-main" aria-hidden="true" />
           <div className="min-w-0">
