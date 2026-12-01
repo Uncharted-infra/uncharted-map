@@ -13,6 +13,9 @@ const files = [
 ];
 const digest = async (base, file) => createHash("sha256").update(await readFile(resolve(base, file))).digest("hex");
 const hashes = Object.fromEntries(await Promise.all(files.map(async file => [file, await digest(root, file)])));
+if (hashes["design.md"] !== hashes["public/design-system/design.md"]) {
+  throw new Error("Design contract copies differ: synchronize design.md and public/design-system/design.md before verifying or regenerating the manifest.");
+}
 if (process.argv.includes("--write")) {
   await writeFile(resolve(root, "shared-kit.manifest.json"), JSON.stringify({ version: 1, files: hashes }, null, 2) + "\n");
   console.log(`Recorded ${files.length} shared kit files. Copy them and this manifest to the peer app.`);
