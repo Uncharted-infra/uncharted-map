@@ -2,92 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FlaskConical, LayoutDashboard, Package, ReceiptText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import type { Shop } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/dashboard", label: "Today" },
-  { href: "/dashboard/orders", label: "Orders" },
-  { href: "/dashboard/menu", label: "Menu" },
-  { href: "/dashboard/inventory", label: "Inventory" },
-  { href: "/dashboard/insights", label: "Insights" },
-  { href: "/dashboard/settings", label: "Settings" },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/orders", label: "Orders", icon: ReceiptText },
+  { href: "/dashboard/inventory", label: "Inventory", icon: Package },
+  { href: "/dashboard/insights", label: "Flavor Lab", icon: FlaskConical },
 ];
 
-const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
-
-export function DashboardShell({
-  shop,
-  children,
-}: {
-  shop: Shop;
-  children: React.ReactNode;
-}) {
+export function DashboardShell({ shop, children }: { shop: Shop; children: React.ReactNode }) {
   const pathname = usePathname();
-  const location = [shop.city, shop.state].filter(Boolean).join(", ");
+  const title = LINKS.find((link) => link.href === pathname)?.label
+    ?? (pathname.startsWith("/dashboard/menu") ? "Menu" : "Settings");
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-56 shrink-0 flex-col border-r-2 border-border bg-sand-deep md:flex">
-        <div className="flex h-16 items-center gap-2 border-b-2 border-border px-5">
-          <span className="inline-block size-4 border-2 border-border bg-main" />
-          <span className="font-display text-xl font-extrabold tracking-tight">Uncharted</span>
+    <div className="mb-1 mr-1 flex min-h-[calc(100dvh-4px)] flex-col rounded-base border-2 border-border bg-sand-deep shadow-shadow md:flex-row">
+      <a href="#dashboard-content" className="sr-only z-10 rounded-base border-2 border-border bg-secondary-background p-3 font-bold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
+        Skip to content
+      </a>
+      <aside className="shrink-0 border-b-2 border-border p-3 md:w-56 md:border-b-0 md:border-r-2">
+        <div className="mb-4 flex items-center gap-2 px-1 pt-1">
+          <span className="inline-block size-5 shrink-0 border-2 border-border bg-main" aria-hidden="true" />
+          <span className="min-w-0 break-words font-display text-base font-extrabold">{shop.name}</span>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {LINKS.map((l) => (
+        <nav aria-label="Dashboard" className="grid grid-cols-2 gap-2 md:grid-cols-1">
+          {LINKS.map((link) => (
             <Link
-              key={l.href}
-              href={l.href}
+              key={link.href}
+              href={link.href}
+              aria-current={pathname === link.href ? "page" : undefined}
               className={cn(
-                "block rounded-base border-2 border-transparent px-3 py-2 text-sm font-bold transition-colors",
-                pathname === l.href
+                "flex min-h-11 items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground",
+                pathname === link.href
                   ? "border-border bg-main text-main-foreground shadow-shadow"
-                  : "hover:border-border hover:bg-secondary-background"
+                  : "hover:border-border hover:bg-secondary-background",
               )}
             >
-              {l.label}
+              <link.icon className="size-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+              {link.label}
             </Link>
           ))}
         </nav>
-        <div className="border-t-2 border-border p-3">
-          <a
-            href={siteOrigin}
-            className="block rounded-base border-2 border-transparent px-3 py-2 text-sm font-bold transition-colors hover:border-border hover:bg-secondary-background"
-          >
-            ← uncharted.sh
-          </a>
-          <form action="/auth/signout" method="post" className="mt-1">
-            <button
-              type="submit"
-              className="block w-full rounded-base border-2 border-transparent px-3 py-2 text-left text-sm font-bold transition-colors hover:border-border hover:bg-secondary-background"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b-2 border-border bg-background px-6">
-          <span className="font-display text-xl font-extrabold">{shop.name}</span>
-          <nav className="flex gap-4 text-sm font-bold md:hidden">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={cn(pathname === l.href ? "text-main" : "text-muted-foreground")}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          {location && (
-            <span className="hidden rounded-base border-2 border-border bg-secondary-background px-2 py-0.5 font-mono text-xs font-bold md:block">
-              {location}
-            </span>
-          )}
+      <div className="m-3 flex min-w-0 flex-1 flex-col rounded-base border-2 border-border bg-secondary-background shadow-shadow md:ml-0">
+        <header className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 border-b-2 border-border px-5 py-3">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <h1 className="font-display text-xl font-extrabold">{title}</h1>
+            <span className="hidden font-mono text-[11px] font-bold text-muted-foreground lg:inline">map.uncharted.sh/dashboard</span>
+          </div>
+          <Badge variant="neutral" className="bg-background px-2 py-0 font-mono font-bold">Last 7 days</Badge>
         </header>
-        <main className="flex-1 px-6 py-8">{children}</main>
+        <main id="dashboard-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 outline-none sm:px-5">{children}</main>
       </div>
     </div>
   );
