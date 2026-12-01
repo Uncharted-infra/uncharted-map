@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "files": {
+    "design.md": "af15268e052ed04788ab0f3f129664897fd3107ae00be90b78f323f98110ca4c",
+    "public/design-system/design.md": "af15268e052ed04788ab0f3f129664897fd3107ae00be90b78f323f98110ca4c",
+    "docs/design-system.md": "380ff6041e4b42f344acd997b385f60cfb4994ff3f345f58197fbc0a4a717bcf",
+    "src/app/globals.css": "ed9e1f8073265c312c4b45bebadd5d1b3083e0014b090f5cc68c557b791e5058",
+    "src/app/design-system/page.tsx": "312bd91ed72933671a193935aada153bbfd0320a42c7073fbfe9a675d1bd59fe",
+    "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+    "src/lib/fonts.ts": "56a07a443c65972d173de08177ae94c43f0e797919e896a420e5eae5d0145935",
+    "src/lib/data/design-kit.ts": "d4a0ee201568b27d4235c0d264ead54ef0117faff6aeb896202f9a9e87e85623",
+    "src/components/shared-kit/controls.tsx": "5d5c02fe5ebed7e34e417bb45814427fb5e2e9a56dac74d979792932fc811553",
+    "src/components/shared-kit/gallery.tsx": "71cad25cfaecc612708b6339aecc3d3bef869e05668397f441625d36b035e683",
+    "src/components/shared-kit/shared-kit.css": "7ec07800051605b20ec154929f35d4fcc15832b1e831297b9b59df85ead64035",
+    "src/components/ui/accordion.tsx": "d30e6d3aab34e6176101cdc665106a65602c490f64b846ca781cf0be043f0615",
+    "src/components/ui/badge.tsx": "01547f282f066fc1cb0af71e39dbf276b3625f7fb8a5e71bd3449d19adb8582c",
+    "src/components/ui/button.tsx": "58da6ebe6fa1a9d0002776f149a04c24b44976cb2da0e1503a500c1fc1f76c74",
+    "src/components/ui/card.tsx": "c21ce674e19e04256f76291f80c4a2abaabf896dc4abe9a5dd42acb625f05613",
+    "src/components/ui/input.tsx": "95e7e94edf16b5baf95a05ba917eef67f8b12b4899163493fabe642d4ba99389",
+    "src/components/ui/label.tsx": "61e96f4e2c9ee52ceb8c82427fd1414b3b0a4d574db2c60ff332a36844ba500e",
+    "src/components/ui/marquee.tsx": "c610f90047c4958a4b220aa0d18ec081e48154d119bdcbbacd06b30e09e28e5f",
+    "src/components/ui/price.tsx": "f41326417d0a7e986d681bd54c77a04b033472f91b944321cf559cd2d5e142be",
+    "src/components/ui/separator.tsx": "70b278bbbfd1f0de60dd36f3d2ac5fc257856958f999ab37c4c0c3d77fd63974",
+    "src/components/ui/table.tsx": "a5455bb4e924d0288a07f51bfa1637396478471ed36f797e6c15f6586b34b9aa",
+    "scripts/check-shared-kit.mjs": "d7976737cb25984d5fe8af46c130f36940b6a11e2e9fb1adfe20af1ea7401810",
+    "scripts/check-shared-kit.test.mjs": "27ae1764bd3f5e1feb811ef3b724f12525fd89db5a424f1eb8240649d6bafa23"
+  }
+}
