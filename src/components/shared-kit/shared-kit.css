@@ -106,5 +106,17 @@
 
 .uc-tab[data-disabled] { border: 2px dashed #000; background: #e6d2a6; cursor: not-allowed; }
 
+.uc-motion-enter { animation: uc-enter 160ms cubic-bezier(.2, 0, 0, 1); }
+@keyframes uc-enter { from { opacity: 0; } to { opacity: 1; } }
+.uc-motion-list { position: relative; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.uc-motion-list > li { min-width: 0; }
+.uc-backdrop, .uc-dialog { transition: opacity 160ms cubic-bezier(.2, 0, 0, 1); }
+.uc-backdrop[data-starting-style], .uc-backdrop[data-ending-style], .uc-dialog[data-starting-style], .uc-dialog[data-ending-style] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .uc-motion-list > li, .uc-tab-panel { opacity: 1 !important; transform: none !important; }
+  .uc-motion-enter, .uc-backdrop, .uc-dialog, .uc-sheet, .uc-toast, .uc-menu, .uc-tooltip { animation: none !important; transition: none !important; }
+  .uc-sheet *, .uc-toast *, .uc-menu *, .uc-tooltip * { animation: none !important; transition: none !important; }
+}
+
 :where(.uc-kit, .uc-dialog, .uc-sheet, .uc-menu, .uc-popover) a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .uc-kit button, .uc-dialog button, .uc-sheet button, .uc-menu button, .uc-popover button { min-height: 44px; min-width: 44px; }

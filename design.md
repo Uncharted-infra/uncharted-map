@@ -174,6 +174,20 @@ const [menuOpen, setMenuOpen] = useState(false);
 </Drawer>
 ```
 
+### Shared motion
+
+Use CSS for enter-only content fades and Base UI overlays; use Motion for React for state-driven tab panels and keyed lists. No GSAP dependency. Timing is 120ms for controls/panels within tabs, 160ms for surfaces/drawers/backdrops, and 180ms for list changes, with ease-out and no bounce. Totals, selected tabs, status and navigation update immediately, never after an animation callback.
+
+- `MotionSurface` from `shared-kit/motion-surface` is a server-compatible, enter-only 160ms fade. Use on newly mounted page content, not a keyed whole-app shell; it does not delay navigation, implement cross-route exits, or reset form state. It needs no Motion JavaScript.
+- `Tabs` owns a small `LazyMotion` boundary and retains Base UI's keyboard, focus, selected-state and panel mounting behavior. No exit wait, fixed panel height or hidden inactive focus targets is added.
+- `MotionList` from `shared-kit/motion` accepts `label`, stable `{ id, content }[]` items and optional list/item classes. It renders a semantic `ul`/`li` list with restrained entry/exit and position-only layout changes; do not put it inside another `ul`. Only list consumers asynchronously load layout features. Do not generate IDs while rendering or key by array index.
+- Removed rows are immediately inert and hidden from assistive technology during visual exit. When removing the focused row, move focus to a surviving action or heading **before** changing data. Keep live counts, totals and status announcements outside the animated list. Never animate live regions, reorder a queue on status change, or wait to apply a status update.
+- `Sheet`/`Drawer` keep Base UI's own 160ms slide and closing lifecycle. Backdrops and dialogs fade; no second animation library owns portal mounting or focus restoration.
+- `MotionConfig reducedMotion="user"` is the library boundary. A shared policy also disables travel, layout and fades when the preference is reduced or not yet known, or features are not ready. CSS independently disables enter, overlay and looping animations under `prefers-reduced-motion: reduce`, including portal content outside `.uc-kit`.
+- Content is server-rendered and visible before optional feature bundles load. A failed optional bundle leaves static controls and content usable; it never holds navigation or an operation pending. The boundary's feature mode is fixed for its lifetime; create a distinct boundary for a different mode.
+
+The gallery includes item-list and pickup-status specimens in both apps. They are component demonstrations, not public consumer-ordering functionality. Cart and pickup flows remain labeled in-memory prototypes in the map app only.
+
 ## 4. Product building blocks
 
 These are compositions of the shared primitives, exported from `src/components/shared-kit/controls.tsx`. They are not backend feature implementations. Copy and sample amounts in any future specimens must be labeled fictional/demo data.
