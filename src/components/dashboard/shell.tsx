@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { FlaskConical, LayoutDashboard, Package, ReceiptText } from "lucide-react";
-import { Badge, Dialog, NavigationItem } from "@/components/shared-kit/controls";
+import { Badge, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
 
 const LINKS = [
@@ -60,9 +60,9 @@ export function DashboardShell({ shop, children }: { shop: Shop; children: React
 
       <div className="flex min-h-16 items-center gap-3 border-b-2 border-border px-4 py-2 min-[390px]:px-5 lg:hidden">
         <div className="shrink-0 [&>button]:min-h-11">
-          {mobileLayout && <Dialog triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
+          {mobileLayout && <Drawer side="left" triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
             <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
-          </Dialog>}
+          </Drawer>}
         </div>
         <div className="min-w-0">
           <p className="break-words font-display text-base font-extrabold">{shop.name}</p>
