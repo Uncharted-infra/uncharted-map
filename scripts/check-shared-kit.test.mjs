@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { getWorkEmailFeedback, isValidWorkEmail } from "../src/lib/data/design-kit-validation.mjs";
 import { createMotionPreferenceStore, getMotionPolicy } from "../src/lib/data/design-kit-motion.mjs";
 
@@ -49,6 +53,40 @@ test("motion stays static until features and an explicit no-preference are avail
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(await readFile(resolve(root, "shared-kit.manifest.json"), "utf8"));
 const run = (base, ...args) => spawnSync(process.execPath, [resolve(base, "scripts/check-shared-kit.mjs"), ...args], { encoding: "utf8" });
+
+test("MotionList keeps explicit list semantics, labels and native items without markers", async t => {
+  const fixture = await mkdtemp(resolve(tmpdir(), "uncharted-motion-markup-"));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  await symlink(resolve(root, "node_modules"), resolve(fixture, "node_modules"), "junction");
+  await writeFile(resolve(fixture, "shared-kit.css"), "");
+  // Compile the real component and helpers for Node SSR; CSS has no server-side effect.
+  for (const [source, output] of [
+    ["src/lib/utils.ts", "utils.cjs"],
+    ["src/lib/data/design-kit-motion.mjs", "policy.cjs"],
+    ["src/components/shared-kit/motion.tsx", "motion.cjs"],
+  ]) {
+    const { outputText } = ts.transpileModule(await readFile(resolve(root, source), "utf8"), {
+      fileName: source.replace(/\.mjs$/, ".ts"),
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+    });
+    await writeFile(resolve(fixture, output), outputText
+      .replaceAll('require("@/lib/utils")', 'require("./utils.cjs")')
+      .replaceAll('require("@/lib/data/design-kit-motion.mjs")', 'require("./policy.cjs")'));
+  }
+  const { MotionList } = createRequire(import.meta.url)(resolve(fixture, "motion.cjs"));
+  for (const [label, names] of [
+    ["Cart specimen", ["Vanilla", "Chocolate"]],
+    ["Pickup specimen", ["Order 101"]],
+    ["Empty cart", []],
+  ]) {
+    const items = names.map((content, index) => ({ id: String(index), content }));
+    const html = renderToStaticMarkup(createElement(MotionList, { label, items }));
+    assert.match(html, /<ul\b[^>]*\brole="list"[^>]*>/, label + " must retain list semantics in Safari");
+    assert.ok(html.includes('aria-label="' + label + '"'), "the accessible label is preserved");
+    assert.equal((html.match(/<li\b/g) ?? []).length, items.length, "each item remains a native list item");
+    for (const name of names) assert.ok(html.includes(name), "item content is preserved");
+  }
+});
 
 test("the shared kit verifies the real source and both exported contracts agree", async () => {
   const result = run(root);
