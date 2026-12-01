@@ -6,7 +6,7 @@ import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/li
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
 function isPublic(pathname: string): boolean {
-  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/");
+  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/") || pathname === "/design-system" || pathname.startsWith("/design-system/");
 }
 
 export async function proxy(request: NextRequest) {
