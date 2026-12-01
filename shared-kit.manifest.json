@@ -9,8 +9,9 @@
     "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
     "src/lib/fonts.ts": "56a07a443c65972d173de08177ae94c43f0e797919e896a420e5eae5d0145935",
     "src/lib/data/design-kit.ts": "d4a0ee201568b27d4235c0d264ead54ef0117faff6aeb896202f9a9e87e85623",
+    "src/lib/data/design-kit-validation.mjs": "0266910183788e97039b04921b58c14973b73d535fa5f47202dee0403b2bd322",
     "src/components/shared-kit/controls.tsx": "584b6d89470fc4deef2fb6467ad96503c57e6034149e44151add58756dac4474",
-    "src/components/shared-kit/gallery.tsx": "1b67acad060998838c7d6e7cdc09604d8e7db72d1ee1eee0ec28012dcb0e24c6",
+    "src/components/shared-kit/gallery.tsx": "75bb48212b27cdfe6e397707ae5230dd7f5cf71091e8c80193fc1f47385d2b41",
     "src/components/shared-kit/shared-kit.css": "491358abfa543bfbc778d52cb7962091306ce37ed5cb53be6826f9612f5fcf67",
     "src/components/ui/accordion.tsx": "d30e6d3aab34e6176101cdc665106a65602c490f64b846ca781cf0be043f0615",
     "src/components/ui/badge.tsx": "01547f282f066fc1cb0af71e39dbf276b3625f7fb8a5e71bd3449d19adb8582c",
@@ -22,7 +23,7 @@
     "src/components/ui/price.tsx": "f41326417d0a7e986d681bd54c77a04b033472f91b944321cf559cd2d5e142be",
     "src/components/ui/separator.tsx": "70b278bbbfd1f0de60dd36f3d2ac5fc257856958f999ab37c4c0c3d77fd63974",
     "src/components/ui/table.tsx": "a5455bb4e924d0288a07f51bfa1637396478471ed36f797e6c15f6586b34b9aa",
-    "scripts/check-shared-kit.mjs": "3fc3893ef9dc19738ed8f30b67e2a0f826a8153c6650fd4d986a87bb41e8a0ba",
-    "scripts/check-shared-kit.test.mjs": "e9098279cefcccf5a4da95d3ba838217d678e0e536721775ae686f2f0e0363b1"
+    "scripts/check-shared-kit.mjs": "2ea1f4a704a13f60ad7d12d409fe27667f758e50c91ce09973fa523ed910a276",
+    "scripts/check-shared-kit.test.mjs": "2f0efe8955a158569276c43445b0de3008165aa7751592345b69b55a0bf9e284"
   }
 }

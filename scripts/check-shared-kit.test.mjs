@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { isValidWorkEmail } from "../src/lib/data/design-kit-validation.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(await readFile(resolve(root, "shared-kit.manifest.json"), "utf8"));
@@ -71,5 +72,24 @@ test("contract copies must agree before verification or regeneration", async t =
     const synchronized = run(fixture, "--write");
     assert.equal(synchronized.status, 0, synchronized.stderr);
     assert.equal(run(fixture).status, 0, "matching copies can still be intentionally regenerated");
+  }
+});
+
+test("gallery work email rejects malformed addresses", () => {
+  for (const email of [
+    "", "owner@.com", "@example.com", "owner@example", "owner@@example.com",
+    "owner@example.com@other.com", "owner@example..com", "owner@-example.com",
+    "owner@example-.com", "own er@example.com", "owner@ example.com", null, undefined, 42,
+  ]) {
+    assert.equal(isValidWorkEmail(email), false, String(email));
+  }
+});
+
+test("gallery work email accepts ordinary addresses and surrounding whitespace", () => {
+  for (const email of [
+    "owner@example.com", "owner+pickup@shop.example.co.uk", "Owner.Name@Example.COM",
+    "  owner@example.com  ",
+  ]) {
+    assert.equal(isValidWorkEmail(email), true, email);
   }
 });
