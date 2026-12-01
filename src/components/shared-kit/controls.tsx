@@ -44,12 +44,12 @@ export function Select({ label, options, id, className, ...props }: React.Compon
 }
 
 export function Checkbox({ label, className, ...props }: Omit<React.ComponentProps<"input">, "type"> & { label: string }) {
-  return <label className={cn("uc-choice", className)}><input {...props} type="checkbox" /><span>{label}</span></label>;
+  return <label className={cn("uc-choice", className)}><span className="uc-choice-control"><input {...props} type="checkbox" /><span className="uc-choice-indicator" aria-hidden="true"><Check size={14} /></span></span><span>{label}</span></label>;
 }
 
 export function RadioGroup({ label, options, value, onValueChange }: { label: string; options: string[]; value: string; onValueChange: (value: string) => void }) {
   const name = React.useId();
-  return <fieldset className="uc-radio-group"><legend>{label}</legend>{options.map(option => <label className="uc-choice" key={option}><input type="radio" name={name} checked={value === option} value={option} onChange={() => onValueChange(option)} /><span>{option}</span></label>)}</fieldset>;
+  return <fieldset className="uc-radio-group"><legend>{label}</legend>{options.map(option => <label className="uc-choice" key={option}><span className="uc-choice-control"><input type="radio" name={name} checked={value === option} value={option} onChange={() => onValueChange(option)} /><span className="uc-choice-indicator" aria-hidden="true" /></span><span>{option}</span></label>)}</fieldset>;
 }
 
 export function Switch({ label, checked, onCheckedChange, disabled = false }: { label: string; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean }) {
@@ -151,7 +151,7 @@ export function Sheet({ title, description, children, triggerLabel, trigger, sid
           <div className="uc-sheet-body">{children}</div>
           <footer className="uc-actions">
             {footer}
-            <DialogPrimitive.Close className={buttonVariants({ variant: "neutral" })}>Close panel</DialogPrimitive.Close>
+            <DialogPrimitive.Close className={buttonVariants({ variant: "neutral", size: "lg" })}>Close panel</DialogPrimitive.Close>
           </footer>
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
