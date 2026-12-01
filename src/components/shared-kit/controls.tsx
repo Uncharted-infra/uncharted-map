@@ -23,11 +23,11 @@ export { Separator } from "@/components/ui/separator";
 export { Label } from "@/components/ui/label";
 export { default as Marquee } from "@/components/ui/marquee";
 
-export function Field({ label, help, error, id, ...props }: React.ComponentProps<typeof Input> & { label: string; help?: string; error?: string }) {
+export function Field({ label, help, error, id, required, ...props }: React.ComponentProps<typeof Input> & { label: string; help?: string; error?: string }) {
   const generatedId = React.useId();
   const fieldId = id ?? generatedId;
   const hint = error ?? help;
-  return <div className="uc-field"><label htmlFor={fieldId}>{label}</label><Input {...props} id={fieldId} aria-invalid={!!error || undefined} aria-describedby={hint ? `${fieldId}-hint` : undefined} />{hint && <p id={`${fieldId}-hint`} className={error ? "uc-error" : "uc-help"}>{error && <span aria-hidden="true">! </span>}{hint}</p>}</div>;
+  return <div className="uc-field"><label htmlFor={fieldId}>{label}{required && <span className="uc-help"> (required)</span>}</label><Input {...props} id={fieldId} required={required} aria-invalid={!!error || undefined} aria-describedby={hint ? `${fieldId}-hint` : undefined} />{hint && <p id={`${fieldId}-hint`} className={error ? "uc-error" : "uc-help"}>{error && <span aria-hidden="true">! </span>}{hint}</p>}</div>;
 }
 
 export function Textarea({ label, help, error, id, className, ...props }: React.ComponentProps<"textarea"> & { label: string; help?: string; error?: string }) {

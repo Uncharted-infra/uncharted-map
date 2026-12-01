@@ -112,7 +112,7 @@ Touch layouts use at least 44px targets (`lg`, `icon-lg`, or a responsive min-he
 | --- | --- | --- |
 | Rest | Base variant | Action available |
 | Hover | Existing default/neutral translate `+4,+4px`, shadow removed | Pointer only; no layout reflow |
-| Pressed | Same depressed endpoint, no extra scale | Pointer and keyboard activation |
+| Pressed | Same depressed endpoint with a distinct 2px inset black rim; no extra scale | Pointer and keyboard activation |
 | Focus-visible | Separate 2px ring/2px offset | Remains visible against red, blue, white and sand |
 | Disabled | Deep sand, black label, dashed 2px border, no shadow; no global opacity wash | Native disabled; contextual reason outside the button when needed |
 | Loading | Width stable, 16px indicator + action-specific “Saving…” or “Sending…” | `aria-busy`; prevent duplicate submissions; completion/error announced |
@@ -129,7 +129,7 @@ States: rest; focus-visible ring; invalid with an error icon + specific correcti
 
 ### Primitive inventory and behavior contract
 
-The Figma file already includes Button, Badge, Price, Separator, Card, Input, Accordion, Table, Marquee, icons, Label, Checkbox, Radio, Switch, Avatar, Textarea, Progress, Skeleton, menus/select, tabs, Dialog, Popover, Tooltip, Alert and Toast. Many are not yet present as code in both repositories. Existing canvas presence is not evidence of implementation.
+The Figma file already includes Button, Badge, Price, Separator, Card, Input, Accordion, Table, Marquee, icons, Label, Checkbox, Radio, Switch, Avatar, Textarea, Progress, Skeleton, menus/select, tabs, Dialog, Popover, Tooltip, Alert and Toast. The code-first gallery now exposes these recipes in both repositories; Figma canvas presence alone is not the implementation source.
 
 | Component | Shared visual / interaction contract |
 | --- | --- |
