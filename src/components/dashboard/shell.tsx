@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { FlaskConical, LayoutDashboard, Package, ReceiptText } from "lucide-react";
+import { BookOpen, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings } from "lucide-react";
 import { Badge, Button, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
 
@@ -11,6 +11,11 @@ const LINKS = [
   { href: "/dashboard/orders", label: "Orders", icon: ReceiptText },
   { href: "/dashboard/inventory", label: "Inventory", icon: Package },
   { href: "/dashboard/insights", label: "Flavor Lab", icon: FlaskConical },
+];
+
+const TOOL_LINKS = [
+  { href: "/dashboard/menu", label: "Menu items", icon: BookOpen },
+  { href: "/dashboard/settings", label: "Shop settings", icon: Settings },
 ];
 
 const MOBILE_LAYOUT = "(max-width: 1023px)";
@@ -42,6 +47,16 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
     </NavigationItem>
   ));
 
+  const shopTools = (
+    <nav aria-label="Shop tools" className="mt-6 grid gap-2 border-t-2 border-border pt-4">
+      {TOOL_LINKS.map((link) => (
+        <NavigationItem key={link.href} href={link.href} current={pathname === link.href} icon={<link.icon strokeWidth={2.25} aria-hidden="true" />}>
+          {link.label}
+        </NavigationItem>
+      ))}
+    </nav>
+  );
+
   const signOut = isSignedIn ? (
     <form action="/auth/signout" method="post" className="mt-4 border-t-2 border-border pt-4">
       <Button type="submit" variant="neutral" className="w-full">Sign out</Button>
@@ -62,6 +77,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
           </div>
         </div>
         <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+        {shopTools}
         {signOut}
       </aside>
 
@@ -69,6 +85,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
         <div className="shrink-0 [&>button]:min-h-11">
           {mobileLayout && <Drawer side="left" triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
             <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+            {shopTools}
             {signOut}
           </Drawer>}
         </div>
