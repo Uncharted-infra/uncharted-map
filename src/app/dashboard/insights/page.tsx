@@ -8,21 +8,21 @@ export default function FlavorLabPage() {
   const maxUnits = Math.max(...trends.map((flavor) => flavor.unitsLastWeek));
 
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-[2fr_1fr]">
+    <div className="grid items-stretch gap-6 xl:grid-cols-[2fr_1fr]">
       <Card role="region" aria-labelledby="network-trends-heading">
         <CardHeader>
           <h2
             id="network-trends-heading"
-            className="font-mono text-[11px] font-bold uppercase"
+            className="font-mono text-xs font-bold uppercase"
           >
             Trending across the network
           </h2>
         </CardHeader>
         <CardContent>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {trends.map((flavor) => (
-              <li key={flavor.tag} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 text-sm font-medium sm:w-28">
+              <li key={flavor.tag} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex">
+                <span className="min-w-0 text-sm font-medium sm:w-28 sm:shrink-0">
                   {flavor.tag}
                 </span>
                 <div
@@ -32,7 +32,7 @@ export default function FlavorLabPage() {
                   aria-valuemax={maxUnits}
                   aria-valuenow={flavor.unitsLastWeek}
                   aria-valuetext={`${flavor.unitsLastWeek} units sold last week`}
-                  className="h-3 min-w-0 flex-1 overflow-hidden rounded-base border-2 border-border bg-sand-deep"
+                  className="col-span-2 row-start-2 h-3 min-w-0 flex-1 overflow-hidden rounded-base border-2 border-border bg-sand-deep"
                 >
                   <div
                     className="h-full bg-main"
@@ -42,8 +42,8 @@ export default function FlavorLabPage() {
                 <Badge
                   aria-label={`${flavor.wowPct > 0 ? "Up" : "Down"} ${Math.abs(flavor.wowPct)}% week over week`}
                   className={cn(
-                    "w-12 px-1 py-0 text-center font-mono text-xs font-bold",
-                    flavor.wowPct >= 0 ? "bg-blue text-foreground" : "bg-main text-main-foreground",
+                    "col-start-2 row-start-1 w-12 px-1 py-0 text-center font-mono text-xs font-bold tabular-nums text-foreground",
+                    flavor.wowPct >= 0 ? "bg-blue" : "bg-main",
                   )}
                 >
                   {flavor.wowPct > 0 ? "+" : ""}
@@ -59,7 +59,7 @@ export default function FlavorLabPage() {
         <CardHeader>
           <h2
             id="try-next-heading"
-            className="font-mono text-[11px] font-normal uppercase text-muted-foreground"
+            className="font-mono text-xs font-bold uppercase text-muted-foreground"
           >
             Try next
           </h2>
