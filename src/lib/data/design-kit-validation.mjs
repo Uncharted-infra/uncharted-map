@@ -1,9 +1,18 @@
 import { z } from "zod";
 
-// HTML email syntax, retaining the gallery's dotted-domain requirement.
-// https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/email#basic_validation
-const workEmailPattern = /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)+$/i;
-const workEmailSchema = z.string().trim().regex(workEmailPattern);
+// Unquoted dot-atom mailboxes and dotted DNS labels (including punycode).
+// https://www.rfc-editor.org/rfc/rfc5322#section-3.2.3
+// SMTP size limits: https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1
+const mailboxAtom = /^[a-z\d!#$%&'*+/=?^_`{|}~-]+$/i;
+const dnsLabel = /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i;
+const workEmailSchema = z.string().trim().max(254).refine(email => {
+  const parts = email.split("@");
+  if (parts.length !== 2 || /\s/.test(email)) return false;
+  const [local, domain] = parts;
+  const labels = domain.split(".");
+  return local.length <= 64 && local.split(".").every(atom => mailboxAtom.test(atom))
+    && labels.length >= 2 && labels.every(label => dnsLabel.test(label));
+});
 
 /** @param {unknown} value */
 export function isValidWorkEmail(value) {
