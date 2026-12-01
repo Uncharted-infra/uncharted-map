@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { FlaskConical, LayoutDashboard, Package, ReceiptText } from "lucide-react";
 import { Badge, Dialog, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
@@ -12,8 +13,21 @@ const LINKS = [
   { href: "/dashboard/insights", label: "Flavor Lab", icon: FlaskConical },
 ];
 
+const MOBILE_LAYOUT = "(max-width: 1023px)";
+
+function subscribeToMobileLayout(onChange: () => void) {
+  const media = window.matchMedia(MOBILE_LAYOUT);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getMobileLayout() {
+  return window.matchMedia(MOBILE_LAYOUT).matches;
+}
+
 export function DashboardShell({ shop, children }: { shop: Shop; children: React.ReactNode }) {
   const pathname = usePathname();
+  const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
   const title = LINKS.find((link) => link.href === pathname)?.label
     ?? (pathname.startsWith("/dashboard/menu") ? "Menu" : "Settings");
 
@@ -46,9 +60,9 @@ export function DashboardShell({ shop, children }: { shop: Shop; children: React
 
       <div className="flex min-h-16 items-center gap-3 border-b-2 border-border px-4 py-2 min-[390px]:px-5 lg:hidden">
         <div className="shrink-0 [&>button]:min-h-11">
-          <Dialog triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
+          {mobileLayout && <Dialog triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
             <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
-          </Dialog>
+          </Dialog>}
         </div>
         <div className="min-w-0">
           <p className="break-words font-display text-base font-extrabold">{shop.name}</p>
