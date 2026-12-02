@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adminHoursSchema, changeAdminMemberRole, getAdminDemo, inviteAdminMember } from "./admin-demo";
+import { adminExportSchema, adminHoursSchema, changeAdminMemberRole, getAdminDemo, inviteAdminMember } from "./admin-demo";
 import { seedShops } from "./shops-seed";
 
 test("admin hours retain shop opening times and reject reversed open-day ranges", () => {
@@ -22,4 +22,17 @@ test("sample team edits preserve the owner and prevent duplicate or owner invite
   assert.throws(() => changeAdminMemberRole(members, "owner", "staff"));
   assert.equal(changeAdminMemberRole(members, "manager", "staff")[1].role, "staff");
   assert.equal(members[1].role, "manager");
+});
+
+test("exports include valid demo edits but reject invalid profile and reversed hours drafts", () => {
+  const shop = seedShops.find(shop => shop.id === "shop-butter-rye")!;
+  const fixture = getAdminDemo(shop);
+  const settings = { demo: true as const, shopId: shop.id, ...fixture, notifications: { orders: true, stock: true, weekly: false, sms: false } };
+  const edited = { ...settings, profile: { ...settings.profile, name: "Edited demo shop" } };
+  assert.equal(adminExportSchema.parse(edited).profile.name, "Edited demo shop");
+  assert.equal(adminExportSchema.safeParse({ ...edited, profile: { ...edited.profile, email: "invalid" } }).success, false);
+  const rejectedHours = { ...settings.hours, days: settings.hours.days.map(day => day.day === "tue" ? { ...day, closes: "02:00" } : day) };
+  assert.equal(adminExportSchema.safeParse({ ...edited, hours: rejectedHours }).success, false);
+  const correctedHours = { ...rejectedHours, days: rejectedHours.days.map(day => day.day === "tue" ? { ...day, closes: "15:00" } : day) };
+  assert.equal(adminExportSchema.parse({ ...edited, hours: correctedHours }).hours.days[1].closes, "15:00");
 });

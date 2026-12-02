@@ -7,7 +7,7 @@ import {
   Dialog, Field, Select, StatusBadge, Switch, Tabs, Textarea,
 } from "@/components/shared-kit/controls";
 import {
-  adminHoursSchema, adminProfileSchema, changeAdminMemberRole, getAdminDemo, inviteAdminMember,
+  adminExportSchema, adminHoursSchema, adminProfileSchema, changeAdminMemberRole, getAdminDemo, inviteAdminMember,
   type AdminHours, type AdminProfile,
 } from "@/lib/data/admin-demo";
 import type { Shop } from "@/lib/data";
@@ -77,7 +77,12 @@ export function ShopAdminCenter({ shop }: { shop: Shop }) {
     } catch (cause) { failure(cause instanceof Error && !cause.message.startsWith("[") ? cause.message : "Enter a valid teammate email."); }
   }
   function exportSettings() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ demo: true, shopId: shop.id, profile, hours, members, notifications }, null, 2)], { type: "application/json" }));
+    const result = adminExportSchema.safeParse({ demo: true, shopId: shop.id, profile, hours, members, notifications });
+    if (!result.success) {
+      failure(`Fix the demo settings before exporting: ${result.error.issues.map(issue => issue.message).join(" ")}`);
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(result.data, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "uncharted-demo-settings.json";

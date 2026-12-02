@@ -35,6 +35,15 @@ export type AdminMember = z.infer<typeof memberSchema>;
 export type AdminProfile = z.infer<typeof adminProfileSchema>;
 export type AdminHours = z.infer<typeof adminHoursSchema>;
 
+export const adminExportSchema = z.object({
+  demo: z.literal(true),
+  shopId: z.string().min(1),
+  profile: adminProfileSchema,
+  hours: adminHoursSchema,
+  members: z.array(memberSchema),
+  notifications: z.object({ orders: z.boolean(), stock: z.boolean(), weekly: z.boolean(), sms: z.boolean() }),
+});
+
 const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid teammate email."),
   role: z.enum(["manager", "staff"]),
