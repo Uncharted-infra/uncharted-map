@@ -100,28 +100,20 @@ export const harnessExamples = {
       ok: true,
       answerId: "fixture-whisk-and-post-preorder",
       question: thinHistoryAsk.question,
-      answer: "Try a small pistachio cookie drop for your next preorder. Pistachio is trending across the network, but Whisk & Post has too little sales history for a reliable shop forecast.",
+      answer: "Try a small pistachio cookie drop for your next preorder. It's already on your menu and sold in a few recent orders, but there isn't enough history to estimate how many will sell.",
       analysis: {
-        chart: {
-          kind: "line",
-          title: "Network interest in pistachio",
-          xLabel: "Week of",
-          yLabel: "Trend score",
-          points: [
-            { label: "May 11", value: 45 },
-            { label: "May 18", value: 59 },
-            { label: "May 25", value: 71 },
-          ],
-        },
-        dataUsed: [{
-          source: "Aggregated cookie flavor trends",
-          rows: [
-            { flavor: "Pistachio", weekOf: "2026-05-11", trendScore: 45 },
-            { flavor: "Pistachio", weekOf: "2026-05-18", trendScore: 59 },
-            { flavor: "Pistachio", weekOf: "2026-05-25", trendScore: 71 },
-          ],
-        }],
-        basis: "Network trends only: not enough shop history to estimate units.",
+        chart: null,
+        dataUsed: [
+          {
+            source: "Whisk & Post · Menu",
+            rows: [{ menuItemId: "mi-wp-1", item: "Pistachio cookie" }],
+          },
+          {
+            source: "Whisk & Post · Recent orders",
+            rows: [{ menuItemId: "mi-wp-1", orderCount: 2, units: 6 }],
+          },
+        ],
+        basis: "Based on the shop's menu and recent orders, with too little history to estimate units.",
         confidence: "low",
       },
       shoppingList: null,

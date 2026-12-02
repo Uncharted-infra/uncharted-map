@@ -14,6 +14,7 @@ const serverEnvSchema = z.object({
   TURNSTILE_SECRET_KEY: optionalSecret,
   EMAIL_API_KEY: optionalSecret,
   LLM_API_KEY: optionalSecret,
+  GEMINI_API_KEY: optionalSecret,
 });
 
 export const serverSecretNames = serverEnvSchema.keyof().options;

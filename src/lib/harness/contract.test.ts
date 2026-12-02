@@ -32,6 +32,15 @@ test("each example round-trips through the request and response schemas", () => 
 });
 
 test("errors have a fixture and HTTP status for every code", () => {
+  assert.deepEqual(harnessErrorStatus, {
+    UNAUTHENTICATED: 401,
+    MFA_REQUIRED: 403,
+    FORBIDDEN_SHOP: 403,
+    INVALID_QUESTION: 400,
+    NOT_ENOUGH_DATA: 422,
+    RATE_LIMITED: 429,
+    INTERNAL: 500,
+  });
   for (const code of harnessErrorCodeSchema.options) {
     const fixture = harnessErrors[code];
     assert.deepEqual(harnessErrorSchema.parse(fixture), fixture);
@@ -40,6 +49,17 @@ test("errors have a fixture and HTTP status for every code", () => {
     assert.ok(harnessErrorStatus[code] >= 400 && harnessErrorStatus[code] < 600);
   }
   assert.equal(harnessResponseSchema.safeParse({ ok: false, code: "UNKNOWN", message: "Error" }).success, false);
+});
+
+test("thin history shows the available shop inputs without estimating units", () => {
+  const { response } = harnessExamples.thinHistoryBaker;
+  assert.equal(response.analysis.confidence, "low");
+  assert.equal(response.analysis.chart, null);
+  assert.deepEqual(response.analysis.dataUsed.map(({ source }) => source), [
+    "Whisk & Post · Menu",
+    "Whisk & Post · Recent orders",
+  ]);
+  assert.equal(response.shoppingList, null);
 });
 
 test("asks reject invalid question lengths, blank questions and unsupported channels", () => {

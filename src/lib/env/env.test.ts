@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { publicEnv } from "./public";
-import { appEnv, serverEnv } from "./server";
+import { appEnv, serverEnv, serverSecretNames } from "./server";
 
 function setEnv(t: TestContext, name: string, value: string | undefined) {
   const previous = process.env[name];
@@ -20,6 +20,17 @@ test("missing environment uses development and does not require secrets", (t) =>
   assert.equal(serverEnv().STRIPE_SECRET_KEY, undefined);
   assert.ok(Object.keys(publicEnv).every((name) => name.startsWith("NEXT_PUBLIC_")));
 });
+
+for (const name of ["GEMINI_API_KEY", "LLM_API_KEY"] as const) {
+  test(`${name} is optional and server-only`, (t) => {
+    setEnv(t, name, "");
+    assert.equal(serverEnv()[name], undefined);
+    process.env[name] = "model_test_fake";
+    assert.equal(serverEnv()[name], "model_test_fake");
+    assert.ok(serverSecretNames.includes(name));
+    assert.ok(!Object.hasOwn(publicEnv, `NEXT_PUBLIC_${name}`));
+  });
+}
 
 for (const environment of ["development", "preview", "production"]) {
   test(`live Stripe key is ${environment === "production" ? "allowed" : "refused"} in ${environment}`, (t) => {
