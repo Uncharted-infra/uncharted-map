@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
-import { BookOpen, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings } from "lucide-react";
+import { BookOpen, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings, Wallet } from "lucide-react";
 import { Badge, Button, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import { AgentPanel } from "@/components/dashboard/agent-panel";
 import type { Shop } from "@/lib/data";
@@ -16,6 +16,7 @@ const LINKS = [
 
 const TOOL_LINKS = [
   { href: "/dashboard/menu", label: "Menu items", icon: BookOpen },
+  { href: "/dashboard/finance", label: "Financial reports", icon: Wallet },
   { href: "/dashboard/settings", label: "Shop settings", icon: Settings },
 ];
 
@@ -34,8 +35,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
     sidebarRef.current !== null && window.getComputedStyle(sidebarRef.current).display === "none"
   ), []);
   const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
-  const title = LINKS.find((link) => link.href === pathname)?.label
-    ?? (pathname.startsWith("/dashboard/menu") ? "Menu" : "Settings");
+  const title = [...LINKS, ...TOOL_LINKS].find((link) => link.href === pathname)?.label ?? "Dashboard";
 
   function navigate(event: MouseEvent<HTMLElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -110,7 +110,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
       <div className="m-3 flex min-w-0 flex-1 flex-col rounded-base border-2 border-border bg-secondary-background shadow-shadow lg:ml-0">
         <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b-2 border-border px-4 py-4 min-[390px]:px-5 lg:px-8">
           <h1 className="font-display text-[28px] leading-9 font-extrabold md:text-[32px] md:leading-10">{title}</h1>
-          <Badge variant="neutral" className="bg-background px-2 py-0 font-mono font-bold">Last 7 days</Badge>
+          <Badge variant="neutral" className="bg-background px-2 py-0 font-mono font-bold">{pathname === "/dashboard" ? "Last 7 days" : "Demo workspace"}</Badge>
         </header>
         <main id="dashboard-content" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-6 pb-20 outline-none min-[390px]:px-5 lg:px-8 lg:pt-8 xl:pb-8">{children}</main>
       </div>
