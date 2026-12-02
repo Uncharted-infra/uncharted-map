@@ -7,6 +7,7 @@
     "build": "node scripts/check-shared-kit.mjs && next build",
     "check:kit": "node scripts/check-shared-kit.mjs",
     "test:kit": "node --test scripts/check-shared-kit.test.mjs",
+    "test:prototype": "tsx --test scripts/design-prototype.test.ts",
     "start": "next start -p 3001",
     "lint": "eslint"
   },
