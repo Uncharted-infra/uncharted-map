@@ -1,16 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { authOtpRateLimiter, extractClientIp } from "@/lib/auth/rate-limit";
-import { isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
+import {
+  authEmailSchema,
+  isSameOriginRequest,
+  isSecureRequest,
+  sanitizeNextPath,
+} from "@/lib/auth/security";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 const requestOtpSchema = z.object({
-  email: z.string().trim().email().max(320),
+  email: authEmailSchema,
   next: z.string().max(512).optional(),
 });
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request, { requireJsonContentType: true })) {
+    return NextResponse.json(
+      { ok: false, code: "FORBIDDEN_ORIGIN", message: "Cross-site auth requests are not allowed." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();

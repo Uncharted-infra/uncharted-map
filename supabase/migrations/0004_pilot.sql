@@ -19,7 +19,10 @@ create table public.shops (
       and btrim(pickup_location) <> ''
     )
   ),
-  check (timezone(pickup_timezone, '2000-01-01 00:00:00+00'::timestamptz) is not null),
+  check (
+    (pickup_timezone = 'UTC' or pickup_timezone ~ '^[A-Za-z_]+/[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)?$')
+    and timezone(pickup_timezone, '2000-01-01 00:00:00+00'::timestamptz) is not null
+  ),
   check (not published or pickup_starts_at is not null)
 );
 

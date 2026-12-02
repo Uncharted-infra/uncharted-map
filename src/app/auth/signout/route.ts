@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  clearAuthCookieOptions,
+  formatClearedCookieHeader,
+  isSameOriginRequest,
   isSecureRequest,
   isSupabaseAuthCookieName,
 } from "@/lib/auth/security";
@@ -8,6 +9,13 @@ import { authCookieDomain, hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, code: "FORBIDDEN_ORIGIN", message: "Cross-site sign-out requests are not allowed." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const secure = isSecureRequest(request);
   const domain = authCookieDomain();
 
@@ -24,9 +32,9 @@ export async function POST(request: NextRequest) {
 
   for (const cookie of request.cookies.getAll()) {
     if (!isSupabaseAuthCookieName(cookie.name)) continue;
-    response.cookies.set(cookie.name, "", clearAuthCookieOptions({ domain, secure }));
+    response.headers.append("Set-Cookie", formatClearedCookieHeader(cookie.name, { domain, secure }));
     if (domain) {
-      response.cookies.set(cookie.name, "", clearAuthCookieOptions({ secure }));
+      response.headers.append("Set-Cookie", formatClearedCookieHeader(cookie.name, { secure }));
     }
   }
 

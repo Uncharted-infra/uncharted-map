@@ -45,6 +45,12 @@ begin
     raise exception 'Profile was assigned to two pilot shops';
   exception when unique_violation then null;
   end;
+
+  begin
+    update public.shops set pickup_timezone = 'EDT' where slug = 'pilot-staging-ice-cream';
+    raise exception 'Non-IANA timezone abbreviation was accepted';
+  exception when check_violation then null;
+  end;
 end;
 $$;
 

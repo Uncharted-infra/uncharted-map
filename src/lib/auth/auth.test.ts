@@ -8,8 +8,11 @@ import {
 } from "./owner";
 import { AuthOtpRateLimiter } from "./rate-limit";
 import {
+  authEmailSchema,
   buildAuthCookieOptions,
   clearAuthCookieOptions,
+  formatClearedCookieHeader,
+  isSameOriginRequest,
   isSecureRequest,
   isSupabaseAuthCookieName,
   sanitizeNextPath,
@@ -204,4 +207,77 @@ test("evaluateOwnerAccess gates on verified shop_members, blocks unprovisioned a
     () => assertOwnerShopId(SAMPLE_SHOP, "22222222-2222-4222-8222-222222222222"),
     CrossShopAccessError,
   );
+});
+
+test("authEmailSchema accepts valid RFC mailbox punctuation and rejects malformed addresses", () => {
+  for (const valid of [
+    "owner@shop.com",
+    "ben&jerry@sweets-shop.com",
+    "o'neil+pilot@xn--bcher-kva.example",
+  ]) {
+    assert.equal(authEmailSchema.safeParse(valid).success, true, `expected valid: ${valid}`);
+  }
+  for (const invalid of ["", "not-an-email", "a@b", "a@b..com", "a b@shop.com", "@shop.com"]) {
+    assert.equal(authEmailSchema.safeParse(invalid).success, false, `expected invalid: ${invalid}`);
+  }
+});
+
+test("isSameOriginRequest blocks cross-site auth submissions and formatClearedCookieHeader preserves domain", () => {
+  assert.equal(
+    isSameOriginRequest(
+      {
+        url: "https://map.uncharted.sh/api/auth/verify-otp",
+        headers: new Headers({
+          origin: "https://map.uncharted.sh",
+          "sec-fetch-site": "same-origin",
+          "content-type": "application/json",
+        }),
+      },
+      { requireJsonContentType: true },
+    ),
+    true,
+  );
+
+  // Cross-site Origin rejected
+  assert.equal(
+    isSameOriginRequest(
+      {
+        url: "https://map.uncharted.sh/api/auth/verify-otp",
+        headers: new Headers({
+          origin: "https://evil.example",
+          "sec-fetch-site": "cross-site",
+          "content-type": "application/json",
+        }),
+      },
+      { requireJsonContentType: true },
+    ),
+    false,
+  );
+
+  // Non-JSON simple form POST rejected on JSON endpoints
+  assert.equal(
+    isSameOriginRequest(
+      {
+        url: "https://map.uncharted.sh/api/auth/verify-otp",
+        headers: new Headers({
+          origin: "https://map.uncharted.sh",
+          "content-type": "application/x-www-form-urlencoded",
+        }),
+      },
+      { requireJsonContentType: true },
+    ),
+    false,
+  );
+
+  // Domain-scoped and host-only cleared cookie headers can both be emitted without collision
+  const domainHeader = formatClearedCookieHeader("sb-test-auth-token", {
+    domain: ".uncharted.sh",
+    secure: true,
+  });
+  const hostHeader = formatClearedCookieHeader("sb-test-auth-token", { secure: true });
+  assert.match(domainHeader, /Domain=\.uncharted\.sh/);
+  assert.match(domainHeader, /Max-Age=0/);
+  assert.match(domainHeader, /HttpOnly/);
+  assert.match(domainHeader, /Secure/);
+  assert.doesNotMatch(hostHeader, /Domain=/);
 });

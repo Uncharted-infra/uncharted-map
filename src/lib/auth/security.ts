@@ -1,8 +1,71 @@
 import type { CookieOptions } from "@supabase/ssr";
+import { z } from "zod";
 
 const DUMMY_ORIGIN = "https://uncharted.local";
 const DISALLOWED_REDIRECT_PREFIXES = ["/auth/callback", "/auth/signout", "/api/auth"];
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
+const MAILBOX_ATOM_RE = /^[a-z\d!#$%&'*+/=?^_`{|}~-]+$/i;
+const DNS_LABEL_RE = /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i;
+
+export const authEmailSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(254)
+  .refine((email) => {
+    const parts = email.split("@");
+    if (parts.length !== 2 || /\s/.test(email)) return false;
+    const [local, domain] = parts;
+    const labels = domain.split(".");
+    return (
+      local.length > 0 &&
+      local.length <= 64 &&
+      local.split(".").every((atom) => MAILBOX_ATOM_RE.test(atom)) &&
+      labels.length >= 2 &&
+      labels.every((label) => DNS_LABEL_RE.test(label))
+    );
+  }, "Enter a valid email address.");
+
+/**
+ * Rejects cross-site browser requests (login/sign-out CSRF).
+ */
+export function isSameOriginRequest(
+  request: { url: string; headers: Pick<Headers, "get"> },
+  options?: { requireJsonContentType?: boolean },
+): boolean {
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return false;
+  }
+
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+
+  const originHeader = request.headers.get("origin")?.trim();
+  if (originHeader) {
+    if (originHeader !== expectedOrigin) return false;
+  } else {
+    const refererHeader = request.headers.get("referer")?.trim();
+    if (refererHeader) {
+      try {
+        if (new URL(refererHeader).origin !== expectedOrigin) return false;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  if (options?.requireJsonContentType) {
+    const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+    if (!contentType.startsWith("application/json")) return false;
+  }
+
+  return true;
+}
 
 /**
  * Allows only same-origin relative paths (rejecting external URLs, protocol-relative
@@ -92,6 +155,26 @@ export function clearAuthCookieOptions(policy: AuthCookiePolicy): CookieOptions 
     },
     policy,
   );
+}
+
+/**
+ * Serializes an expired Set-Cookie header so sign-out can emit both domain-scoped
+ * and host-only expirations for the same cookie name without NextResponse.cookies
+ * overwriting the first entry.
+ */
+export function formatClearedCookieHeader(name: string, policy: AuthCookiePolicy): string {
+  const opts = clearAuthCookieOptions(policy);
+  const parts = [
+    `${name}=`,
+    `Path=${opts.path ?? "/"}`,
+    "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+    "Max-Age=0",
+    "HttpOnly",
+    `SameSite=${opts.sameSite === "strict" ? "Strict" : "Lax"}`,
+  ];
+  if (opts.domain) parts.push(`Domain=${opts.domain}`);
+  if (opts.secure) parts.push("Secure");
+  return parts.join("; ");
 }
 
 export function isSupabaseAuthCookieName(name: string): boolean {
