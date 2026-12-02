@@ -14,6 +14,159 @@ export type Database = {
   }
   public: {
     Tables: {
+      menu_items: {
+        Row: {
+          available: boolean
+          description: string
+          id: string
+          name: string
+          price_cents: number
+          shop_id: string
+        }
+        Insert: {
+          available?: boolean
+          description?: string
+          id?: string
+          name: string
+          price_cents: number
+          shop_id: string
+        }
+        Update: {
+          available?: boolean
+          description?: string
+          id?: string
+          name?: string
+          price_cents?: number
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_shop_id_fkey"
+            columns: ["shop_id"]
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          id: string
+          item_id: string
+          name: string
+          order_id: string
+          qty: number
+          shop_id: string
+          unit_price_cents: number
+        }
+        Insert: {
+          id?: string
+          item_id: string
+          name: string
+          order_id: string
+          qty: number
+          shop_id: string
+          unit_price_cents: number
+        }
+        Update: {
+          id?: string
+          item_id?: string
+          name?: string
+          order_id?: string
+          qty?: number
+          shop_id?: string
+          unit_price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_shop_id_item_id_fkey"
+            columns: ["shop_id", "item_id"]
+            referencedRelation: "menu_items"
+            referencedColumns: ["shop_id", "id"]
+          },
+          {
+            foreignKeyName: "order_items_shop_id_order_id_fkey"
+            columns: ["shop_id", "order_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["shop_id", "id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          accepted_at: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          contact_consent: boolean
+          currency: string
+          customer_name: string
+          customer_phone: string
+          id: string
+          payment_method: string
+          pickup_ends_at: string
+          pickup_location: string
+          pickup_starts_at: string
+          pickup_timezone: string
+          placed_at: string
+          ready_at: string | null
+          reference: string
+          shop_id: string
+          status: string
+          submission_key: string
+          total_cents: number
+        }
+        Insert: {
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          contact_consent: boolean
+          currency?: string
+          customer_name: string
+          customer_phone: string
+          id?: string
+          payment_method?: string
+          pickup_ends_at: string
+          pickup_location: string
+          pickup_starts_at: string
+          pickup_timezone: string
+          placed_at?: string
+          ready_at?: string | null
+          reference?: string
+          shop_id: string
+          status?: string
+          submission_key: string
+          total_cents: number
+        }
+        Update: {
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          contact_consent?: boolean
+          currency?: string
+          customer_name?: string
+          customer_phone?: string
+          id?: string
+          payment_method?: string
+          pickup_ends_at?: string
+          pickup_location?: string
+          pickup_starts_at?: string
+          pickup_timezone?: string
+          placed_at?: string
+          ready_at?: string | null
+          reference?: string
+          shop_id?: string
+          status?: string
+          submission_key?: string
+          total_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_shop_id_fkey"
+            columns: ["shop_id"]
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -38,12 +191,82 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_members: {
+        Row: {
+          profile_id: string
+          shop_id: string
+        }
+        Insert: {
+          profile_id: string
+          shop_id: string
+        }
+        Update: {
+          profile_id?: string
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_members_profile_id_fkey"
+            columns: ["profile_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_members_shop_id_fkey"
+            columns: ["shop_id"]
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shops: {
+        Row: {
+          id: string
+          name: string
+          order_cutoff_at: string | null
+          paused: boolean
+          pickup_ends_at: string | null
+          pickup_location: string
+          pickup_starts_at: string | null
+          pickup_timezone: string
+          published: boolean
+          response_minutes: number
+          slug: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          order_cutoff_at?: string | null
+          paused?: boolean
+          pickup_ends_at?: string | null
+          pickup_location?: string
+          pickup_starts_at?: string | null
+          pickup_timezone?: string
+          published?: boolean
+          response_minutes?: number
+          slug: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          order_cutoff_at?: string | null
+          paused?: boolean
+          pickup_ends_at?: string | null
+          pickup_location?: string
+          pickup_starts_at?: string | null
+          pickup_timezone?: string
+          published?: boolean
+          response_minutes?: number
+          slug?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_pilot_storefront: { Args: { p_slug: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
