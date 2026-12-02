@@ -1,6 +1,6 @@
 # Harness API contract
 
-Cursor can build the owner ask panel and recipe editor against the fixtures now, without waiting for the forecast or live endpoints. The schemas and inferred TypeScript types in [`src/lib/harness/contract.ts`](src/lib/harness/contract.ts) define the JSON wire format.
+The Dashboard bot can build the owner ask panel and recipe editor against the fixtures now, without waiting for the forecast or live endpoints. The schemas and inferred TypeScript types in [`src/lib/harness/contract.ts`](src/lib/harness/contract.ts) define the JSON wire format.
 
 ## Ask
 
