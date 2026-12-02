@@ -116,6 +116,19 @@ test("unsupported inventory requests never substitute a pistachio draft", () => 
   }
 });
 
+test("reduced-motion delivery reveals all reply text at once without skipping tool steps or approval", () => {
+  let thread = ask(createAgentThread(shopId), agentPrompts.draft);
+  assert.equal(agentThreadReducer(thread, { type: "flush-text", id: current(thread).id }), thread);
+  while (thread.run?.frames[0]?.type === "operation") thread = advance(thread);
+  assert.equal(current(thread).reply, "");
+  const revealed = agentThreadReducer(thread, { type: "flush-text", id: current(thread).id });
+  assert.equal(current(revealed).reply, current(revealed).answer.answer);
+  assert.equal(current(revealed).operations.every(step => step.status === "succeeded"), true);
+  const waiting = finish(revealed);
+  assert.equal(current(waiting).status, "waiting");
+  assert.equal(waiting.approvedDraft, null);
+});
+
 test("denying leaves nothing saved; approving a later draft saves once and records the change", () => {
   const running = ask(createAgentThread(shopId), agentPrompts.draft);
   assert.equal(agentThreadReducer(running, { type: "approve", id: "web-1" }), running);

@@ -43,7 +43,7 @@ type Run = { turnId: string; frames: Frame[] };
 type Thread = { turns: AgentTurn[]; run: Run | null; approvedDraft: Draft | null };
 type Event =
   | { type: "ask"; request: DemoAsk; id: string; time: string }
-  | { type: "tick" | "stop" | "approve" | "deny"; id: string };
+  | { type: "tick" | "flush-text" | "stop" | "approve" | "deny"; id: string };
 
 export const agentQuestionLimit = 500;
 export const agentPrompts = {
@@ -184,6 +184,17 @@ export function agentThreadReducer(thread: Thread, event: Event): Thread {
       status: "stopped",
       operations: current.operations.map((step) => step.status === "running" || step.status === "queued" ? { ...step, status: "canceled" } : step),
     });
+  }
+  if (event.type === "flush-text") {
+    let index = 0;
+    let reply = current.reply;
+    while (thread.run.frames[index]?.type === "text") {
+      const frame = thread.run.frames[index];
+      if (frame.type === "text") reply += frame.chunk;
+      index++;
+    }
+    if (index === 0) return thread;
+    return update({ ...current, reply }, { ...thread.run, frames: thread.run.frames.slice(index) });
   }
   if (event.type !== "tick") return thread;
   const [frame, ...frames] = thread.run.frames;

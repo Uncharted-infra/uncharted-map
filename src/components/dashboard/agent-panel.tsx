@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
+import { createMotionPreferenceStore } from "@/lib/data/design-kit-motion.mjs";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea,
 } from "@/components/shared-kit/controls";
 import {
   agentFrameDelay, agentPrompts, agentQuestionLimit, agentThreadReducer, createAgentThread, type AgentTurn,
 } from "@/lib/data/agent-demo";
+
+const motionPreference = createMotionPreferenceStore(typeof window === "undefined" ? undefined : window.matchMedia?.bind(window));
 
 const prompts = [
   { label: "Pickup queue", question: agentPrompts.orders },
@@ -103,6 +106,7 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
 }
 
 export function AgentPanel({ shopId }: { shopId: string }) {
+  const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
   const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
   const [expanded, setExpanded] = useState(false);
   const [question, setQuestion] = useState("");
@@ -115,9 +119,10 @@ export function AgentPanel({ shopId }: { shopId: string }) {
 
   useEffect(() => {
     if (!run) return;
-    const timer = window.setTimeout(() => dispatch({ type: "tick", id: run.turnId }), agentFrameDelay(run));
+    const staticText = reducedMotion !== false && run.frames[0]?.type === "text";
+    const timer = window.setTimeout(() => dispatch({ type: staticText ? "flush-text" : "tick", id: run.turnId }), staticText ? 0 : agentFrameDelay(run));
     return () => window.clearTimeout(timer);
-  }, [run]);
+  }, [run, reducedMotion]);
 
   useEffect(() => {
     if (pinned.current && log.current) log.current.scrollTop = thread.turns.length === 1 ? 0 : log.current.scrollHeight;

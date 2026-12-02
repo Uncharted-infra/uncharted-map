@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, Check, ChevronRight, ClipboardList, Home, LayoutGrid, Menu, Package, Settings, ShoppingBag, Sparkles, Users, Wallet, X } from "lucide-react";
+import { BarChart3, Check, ChevronRight, ClipboardList, Home, LayoutGrid, Menu, Package, Settings, ShoppingBag, MessagesSquare, Users, Wallet, X } from "lucide-react";
 import { Button, NavigationItem, Select, Sheet, StatusBadge } from "@/components/shared-kit/controls";
 import { canPreview, previewHome, previewShop, prototypePath, prototypeScreens, type PreviewRole, type PreviewState, type PrototypeScreen } from "@/lib/data/design-prototype";
 import { AccessState, DataBoundary, DemoNotice } from "./common";
@@ -16,7 +16,7 @@ import { CartScreen, CheckoutScreen, ShopScreen } from "./commerce";
 
 const navItems = [
   { screen: "owner", label: "Overview", icon: <Home /> },
-  { screen: "agent", label: "Ask Uncharted", icon: <Sparkles /> },
+  { screen: "agent", label: "Ask Uncharted", icon: <MessagesSquare /> },
   { screen: "orders", label: "Orders", icon: <ShoppingBag /> },
   { screen: "pickup", label: "Pickup queue", icon: <ClipboardList /> },
   { screen: "menu", label: "Menu", icon: <LayoutGrid /> },
