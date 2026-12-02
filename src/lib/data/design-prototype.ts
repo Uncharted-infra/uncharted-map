@@ -43,11 +43,15 @@ export const previewMenu = z.array(itemSchema).parse([
 ]);
 export type PreviewItem = z.infer<typeof itemSchema>;
 export const previewInventory = [
-  { id: "cream", name: "Heavy cream", quantity: 3.2, minimum: 5, unit: "liters", detail: "Used by shortcake and vanilla pints", reorder: "Order 4 liters" },
-  { id: "berries", name: "Strawberries", quantity: 1.4, minimum: 2, unit: "kg", detail: "Used by strawberry shortcake", reorder: "Order 2 kg" },
-  { id: "flour", name: "All-purpose flour", quantity: 12, minimum: 5, unit: "kg", detail: "Used by cakes and cookies", reorder: "No reorder needed" },
-  { id: "chocolate", name: "Dark chocolate", quantity: 4.8, minimum: 2, unit: "kg", detail: "Used by chocolate cookie boxes", reorder: "No reorder needed" },
+  { id: "cream", name: "Heavy cream", quantity: 3.2, minimum: 5, unit: "liters", detail: "Used by shortcake and vanilla pints" },
+  { id: "berries", name: "Strawberries", quantity: 1.4, minimum: 2, unit: "kg", detail: "Used by strawberry shortcake" },
+  { id: "flour", name: "All-purpose flour", quantity: 12, minimum: 5, unit: "kg", detail: "Used by cakes and cookies" },
+  { id: "chocolate", name: "Dark chocolate", quantity: 4.8, minimum: 2, unit: "kg", detail: "Used by chocolate cookie boxes" },
 ];
+export function previewReorderAdvice({ quantity, minimum, unit }: { quantity: number; minimum: number; unit: string }): string {
+  return quantity < minimum ? `Order at least ${Number((minimum - quantity).toFixed(1))} ${unit} to reach the reorder point` : "No reorder needed";
+}
+
 export const previewTeam = [
   { id: "owner", name: "Jordan Morgan", email: "owner@example.com", role: "Owner", status: "Active" },
   { id: "manager", name: "Alex Kim", email: "manager@example.com", role: "Manager", status: "Active" },

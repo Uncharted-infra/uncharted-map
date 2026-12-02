@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { advancePreviewOrder, canPreview, cartTotals, financialSummary, previewHome, previewMenu, previewOrders, previewRoleSchema, previewSales, setCartQuantity, type PreviewRole } from "../src/lib/data/design-prototype";
+import { advancePreviewOrder, canPreview, cartTotals, financialSummary, previewHome, previewInventory, previewMenu, previewOrders, previewReorderAdvice, previewRoleSchema, previewSales, setCartQuantity, type PreviewRole } from "../src/lib/data/design-prototype";
 
 test("cart quantities are immutable, bounded and unavailable items cannot be added", () => {
   const original = [{ id: "vanilla", quantity: 1 }];
@@ -65,4 +65,14 @@ test("report periods reconcile charts, item rows, margins and the sample payout"
   }
   assert.equal(previewSales.length, 28 * previewMenu.length);
   assert.equal(financialSummary("month").grossCents, financialSummary("week").grossCents * 4);
+});
+
+test("reorder advice follows edited counts and reorder points, including fractional gaps", () => {
+  const flour = previewInventory.find(item => item.id === "flour")!;
+  assert.equal(previewReorderAdvice(flour), "No reorder needed");
+  assert.equal(previewReorderAdvice({ ...flour, quantity: 1 }), "Order at least 4 kg to reach the reorder point");
+  assert.equal(previewReorderAdvice({ ...flour, minimum: 15 }), "Order at least 3 kg to reach the reorder point");
+  assert.equal(previewReorderAdvice({ ...flour, quantity: 5 }), "No reorder needed");
+  assert.equal(previewReorderAdvice({ ...flour, quantity: 1.4, minimum: 2 }), "Order at least 0.6 kg to reach the reorder point");
+  assert.equal(previewReorderAdvice({ ...flour, quantity: 8, minimum: 2 }), "No reorder needed");
 });
