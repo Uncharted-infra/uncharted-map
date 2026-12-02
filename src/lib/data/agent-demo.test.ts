@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { agentPrompts, agentThreadReducer, createAgentThread } from "./agent-demo";
+import { getDashboardOrders } from "./dashboard-orders";
 
 const shopId = "shop-demo";
 const time = "2026-12-02T18:00:00.000Z";
@@ -15,6 +16,28 @@ function current(thread: Thread) {
   assert.ok(turn);
   return turn;
 }
+
+test("pickup answers use current demo statuses while earlier answers keep their source snapshot", () => {
+  const initial = createAgentThread(shopId);
+  const pickupOrders = getDashboardOrders().orders.map(order => order.id === "#1042" ? { ...order, status: "Picked up" as const } : order);
+  const updated = finish(agentThreadReducer(initial, {
+    type: "ask", id: "after-pickup", time, pickupOrders,
+    request: { shopId, question: agentPrompts.orders, channel: "web" },
+  }));
+  assert.match(current(updated).reply, /^1 order is ready for pickup: #1041 for Jordan/);
+  assert.doesNotMatch(current(updated).reply, /Maya/);
+  const rows = current(updated).answer.analysis.dataUsed[0].rows;
+  assert.equal(rows.find(order => order.id === "#1042")?.status, "Picked up");
+  assert.match(updated.turns[0].reply, /Maya/);
+
+  const empty = finish(agentThreadReducer(updated, {
+    type: "ask", id: "empty-queue", time,
+    pickupOrders: pickupOrders.map(order => ({ ...order, status: "Picked up" })),
+    request: { shopId, question: agentPrompts.orders, channel: "web" },
+  }));
+  assert.equal(current(empty).reply, "No orders are ready for pickup in the current demo queue.");
+  assert.equal(getDashboardOrders().orders.find(order => order.id === "#1042")?.status, "Ready");
+});
 
 function advance(thread: Thread) {
   return agentThreadReducer(thread, { type: "tick", id: current(thread).id });

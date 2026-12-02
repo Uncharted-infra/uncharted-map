@@ -3,6 +3,7 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
 import { createMotionPreferenceStore } from "@/lib/data/design-kit-motion.mjs";
+import type { DashboardOrder } from "@/lib/data/dashboard-orders";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea,
 } from "@/components/shared-kit/controls";
@@ -105,7 +106,7 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
   );
 }
 
-export function AgentPanel({ shopId }: { shopId: string }) {
+export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrders: DashboardOrder[] }) {
   const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
   const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
   const [expanded, setExpanded] = useState(false);
@@ -133,7 +134,7 @@ export function AgentPanel({ shopId }: { shopId: string }) {
     if (running || waiting || !trimmed || trimmed.length > agentQuestionLimit) return;
     pinned.current = true;
     dispatch({
-      type: "ask", id: crypto.randomUUID(), time: new Date().toISOString(),
+      type: "ask", id: crypto.randomUUID(), time: new Date().toISOString(), pickupOrders,
       request: { shopId, question: trimmed, channel: "web" },
     });
     setQuestion("");

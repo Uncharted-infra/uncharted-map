@@ -7,6 +7,7 @@ import { Alert, Button, Drawer, NavigationItem, Select, Skeleton } from "@/compo
 import { AgentPanel } from "@/components/dashboard/agent-panel";
 import { RolePreviewContext, useStoredRolePreview } from "@/components/dashboard/role-preview";
 import { canPreviewRoute, DASHBOARD_LINKS, ROLE_HOME, ROLE_LABELS, type DashboardRole } from "@/lib/data/dashboard-roles";
+import { getDashboardOrders } from "@/lib/data/dashboard-orders";
 import type { Shop } from "@/lib/data";
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -30,6 +31,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
   const active = access === "active";
   const allowed = active && canPreviewRoute(role, pathname);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pickupOrders, setPickupOrders] = useState(() => getDashboardOrders().orders);
   const sidebarRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const recoveryRef = useRef<HTMLButtonElement>(null);
@@ -124,14 +126,14 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
         </header>
         <main ref={mainRef} id="dashboard-content" tabIndex={-1} aria-label={`${title} content`} className="min-w-0 flex-1 px-4 pt-6 pb-20 outline-none min-[390px]:px-5 lg:px-8 lg:pt-8 xl:pb-8">
           <p className="mb-6 text-xs text-muted-foreground">Sample-data workspace · Preview role changes the demo only, not account permissions.</p>
-          <RolePreviewContext.Provider key={`${shop.id}:${role}:${access}`} value={{ role, setAccess: next => { setMenuOpen(false); update(role, next); } }}>
+          <RolePreviewContext.Provider key={`${shop.id}:${role}:${access}`} value={{ role, pickupOrders, setPickupOrders, setAccess: next => { setMenuOpen(false); update(role, next); } }}>
             {!active ? <Alert title={access === "expired" ? "Session expired · preview" : "Shop access removed · preview"} tone="attention" urgent><p>{access === "expired" ? "Sign in again to continue. The workspace content has been cleared." : "This account no longer has access to this shop. Contact the owner to request access."}</p><div className="mt-4 flex flex-wrap gap-3"><Button ref={recoveryRef} variant="neutral" onClick={() => { update(role); router.replace(ROLE_HOME[role]); }}>Restart role demo</Button><a className="uc-nav-item" href="/login" onClick={() => update(role)}>Go to login</a></div></Alert>
               : !allowed ? <Alert title="This section isn’t in your role" tone="attention"><p>{ROLE_LABELS[role]} view doesn’t include this section. No section content is shown in this preview.</p><div className="mt-4"><NavigationItem href={ROLE_HOME[role]}>{role === "staff" ? "Back to pickup queue" : "Back to operations"} →</NavigationItem></div></Alert>
                 : <div key={`${role}:${pathname}`}>{children}</div>}
           </RolePreviewContext.Provider>
         </main>
       </div>
-      {allowed && role === "owner" && <AgentPanel key={`${shop.id}:${role}:${access}`} shopId={shop.id} />}
+      {allowed && role === "owner" && <AgentPanel key={`${shop.id}:${role}:${access}`} shopId={shop.id} pickupOrders={pickupOrders} />}
     </div>
   );
 }

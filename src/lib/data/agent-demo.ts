@@ -1,4 +1,4 @@
-import { getDashboardOrders } from "./dashboard-orders";
+import { getDashboardOrders, type DashboardOrder } from "./dashboard-orders";
 import { getOverviewFixture } from "./dashboard-overview";
 import { getInventoryDemo } from "./inventory-demo";
 
@@ -42,7 +42,7 @@ type Frame =
 type Run = { turnId: string; frames: Frame[] };
 type Thread = { turns: AgentTurn[]; run: Run | null; approvedDraft: Draft | null };
 type Event =
-  | { type: "ask"; request: DemoAsk; id: string; time: string }
+  | { type: "ask"; request: DemoAsk; id: string; time: string; pickupOrders?: DashboardOrder[] }
   | { type: "tick" | "flush-text" | "stop" | "approve" | "deny"; id: string };
 
 export const agentQuestionLimit = 500;
@@ -56,7 +56,7 @@ function operation(id: string, label: string, detail: string, result: string): O
   return { id, label, detail, result, status: "queued" };
 }
 
-function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraft: Draft | null) {
+function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraft: Draft | null, pickupOrders = getDashboardOrders().orders) {
   const question = request.question.toLowerCase();
   const weekly = /\b(?:(?:last|previous|past|this) week|(?:last|past) (?:7|seven) days)\b/.test(question);
   const weeklyOrders = weekly && /\borders?\b/.test(question) && !/\b(pickups?|ready|queue|status)\b/.test(question);
@@ -121,12 +121,14 @@ function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraf
       answer += " Review the draft before adding it to the log.";
     }
   } else if (/\b(pickups?|orders?|ready)\b/.test(question)) {
-    const { orders } = getDashboardOrders();
+    const orders = pickupOrders;
     const ready = orders.filter((order) => order.status === "Ready");
     basis = "Orders marked Ready in the sample pickup queue.";
     dataUsed = [{ source: "Sample pickup queue", rows: orders }];
     operations = [operation("orders", "Read the pickup queue", "Looking for orders marked Ready.", `Read ${orders.length} order records. Ready: ${ready.map((order) => order.id).join(", ")}. No order status was changed.`)];
-    answer = `${ready.length} orders are ready for pickup: ${ready.map((order) => `${order.id} for ${order.customer} at ${order.pickup}`).join(" and ")}.`;
+    answer = ready.length
+      ? `${ready.length} ${ready.length === 1 ? "order is" : "orders are"} ready for pickup: ${ready.map((order) => `${order.id} for ${order.customer} at ${order.pickup}`).join(" and ")}.`
+      : "No orders are ready for pickup in the current demo queue.";
   }
 
   const response: DemoAnswer = {
@@ -158,7 +160,7 @@ export function agentThreadReducer(thread: Thread, event: Event): Thread {
   if (event.type === "ask") {
     const question = event.request.question.trim();
     if (thread.run || current?.status === "waiting" || !question || question.length > agentQuestionLimit) return thread;
-    const { turn, frames } = makeRun({ ...event.request, question }, event.id, event.time, thread.approvedDraft);
+    const { turn, frames } = makeRun({ ...event.request, question }, event.id, event.time, thread.approvedDraft, event.pickupOrders);
     return { ...thread, turns: [...thread.turns, turn], run: { turnId: turn.id, frames } };
   }
   if (!current || current.id !== event.id) return thread;

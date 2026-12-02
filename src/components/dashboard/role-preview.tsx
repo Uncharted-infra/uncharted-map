@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { parseRolePreview, type DashboardRole, type PreviewAccess } from "@/lib/data/dashboard-roles";
+import type { DashboardOrder } from "@/lib/data/dashboard-orders";
 
 const changed = "uncharted-role-preview";
 const fallback = new Map<string, string>();
@@ -30,6 +31,8 @@ export function useStoredRolePreview(shopId: string) {
 export const RolePreviewContext = createContext<{
   role: DashboardRole;
   setAccess: (access: PreviewAccess) => void;
+  pickupOrders: DashboardOrder[];
+  setPickupOrders: Dispatch<SetStateAction<DashboardOrder[]>>;
 } | null>(null);
 
 export function useRolePreview() {
