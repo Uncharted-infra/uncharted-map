@@ -1,0 +1,104 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { authOtpRateLimiter, extractClientIp } from "@/lib/auth/rate-limit";
+import { isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
+
+const requestOtpSchema = z.object({
+  email: z.string().trim().email().max(320),
+  next: z.string().max(512).optional(),
+});
+
+export async function POST(request: NextRequest) {
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json(
+      { ok: false, code: "INVALID_INPUT", message: "Invalid JSON payload." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const parsed = requestOtpSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, code: "INVALID_INPUT", message: "Enter a valid email address." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const safeNext = sanitizeNextPath(parsed.data.next, "/dashboard");
+  const ip = extractClientIp(request.headers);
+
+  const limit = authOtpRateLimiter.checkAndConsume({ email, ip });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "RATE_LIMITED",
+        retryAfterSeconds: limit.retryAfterSeconds,
+        message: `Too many sign-in requests. Try again in ${limit.retryAfterSeconds}s.`,
+      },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(limit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
+  if (!hasSupabaseEnv()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AUTH_UNAVAILABLE",
+        message: "Authentication is not configured in this environment.",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const { origin } = new URL(request.url);
+  const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+  const supabase = await createClient({ secure: isSecureRequest(request) });
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo,
+    },
+  });
+
+  if (error) {
+    if (error.status === 429) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RATE_LIMITED",
+          retryAfterSeconds: 60,
+          message: "Too many sign-in requests. Try again shortly.",
+        },
+        {
+          status: 429,
+          headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+        },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AUTH_ERROR",
+        message: "Could not send a sign-in link right now. Please try again.",
+      },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+}

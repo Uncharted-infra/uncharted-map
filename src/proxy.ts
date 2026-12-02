@@ -1,12 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildAuthCookieOptions, isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
 import type { Database } from "@/lib/supabase/database.types";
 import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
 function isPublic(pathname: string): boolean {
-  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/") || pathname === "/design-system" || pathname.startsWith("/design-system/");
+  return (
+    PUBLIC_PATHS.includes(pathname) ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/api/auth/") ||
+    pathname === "/design-system" ||
+    pathname.startsWith("/design-system/")
+  );
 }
 
 export async function proxy(request: NextRequest) {
@@ -14,6 +21,7 @@ export async function proxy(request: NextRequest) {
   if (!hasSupabaseEnv()) return NextResponse.next({ request });
 
   const domain = authCookieDomain();
+  const secure = isSecureRequest(request);
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(supabaseUrl()!, supabaseKey()!, {
@@ -25,7 +33,7 @@ export async function proxy(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, domain ? { ...options, domain } : options)
+          supabaseResponse.cookies.set(name, value, buildAuthCookieOptions(options, { domain, secure })),
         );
       },
     },
@@ -35,21 +43,27 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (!user && !isPublic(pathname)) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { ok: false, code: "UNAUTHENTICATED", message: "Sign in required." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    const safeNext = sanitizeNextPath(`${pathname}${search}`, "/dashboard");
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    url.searchParams.set("next", pathname);
+    url.searchParams.set("next", safeNext);
     return NextResponse.redirect(url);
   }
 
   if (user && (pathname === "/login" || pathname === "/signup")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
+    const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"), "/dashboard");
+    return NextResponse.redirect(new URL(safeNext, request.nextUrl.origin));
   }
 
   return supabaseResponse;

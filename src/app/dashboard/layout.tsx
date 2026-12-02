@@ -1,7 +1,23 @@
+import { redirect } from "next/navigation";
+import { UnprovisionedShopHelp } from "@/components/auth/unprovisioned-shop-help";
 import { DashboardShell } from "@/components/dashboard/shell";
-import { getCurrentUser, requireShop } from "@/lib/auth/shop";
+import { getOwnerAccess, requireShop } from "@/lib/auth/shop";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [shop, user] = await Promise.all([requireShop(), getCurrentUser()]);
-  return <DashboardShell shop={shop} isSignedIn={Boolean(user)}>{children}</DashboardShell>;
+  const access = await getOwnerAccess();
+
+  if (access.status === "unauthenticated") {
+    redirect("/login");
+  }
+
+  if (access.status === "unprovisioned") {
+    return <UnprovisionedShopHelp email={access.user.email} />;
+  }
+
+  const shop = await requireShop();
+  return (
+    <DashboardShell shop={shop} isSignedIn={access.status === "authorized"}>
+      {children}
+    </DashboardShell>
+  );
 }

@@ -18,12 +18,35 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-00000000000b', 'b@example.invalid', '{}'),
   ('00000000-0000-4000-8000-00000000000c', 'c@example.invalid', '{}');
 
+select pg_temp.assert(
+  (select count(*) = 3 from public.profiles
+   where id in (
+     '00000000-0000-4000-8000-00000000000a',
+     '00000000-0000-4000-8000-00000000000b',
+     '00000000-0000-4000-8000-00000000000c'
+   ))
+  and not exists (select from public.shop_members),
+  'signing up creates profiles without granting membership to any shop'
+);
+
 insert into public.shop_members (profile_id, shop_id)
 select '00000000-0000-4000-8000-00000000000a'::uuid, id from public.shops where slug = 'pilot-staging-ice-cream'
 union all
 select '00000000-0000-4000-8000-00000000000b', id from public.shops where slug = 'pilot-staging-cookies';
 
+select set_config('pilot_test.shop_a_id', id::text, true) from public.shops where slug = 'pilot-staging-ice-cream';
 select set_config('pilot_test.shop_b_id', id::text, true) from public.shops where slug = 'pilot-staging-cookies';
+
+do $$
+begin
+  begin
+    insert into public.shop_members (profile_id, shop_id)
+    values ('00000000-0000-4000-8000-00000000000a', current_setting('pilot_test.shop_b_id')::uuid);
+    raise exception 'Profile was assigned to two pilot shops';
+  exception when unique_violation then null;
+  end;
+end;
+$$;
 
 update public.shops set
   pickup_location = 'Pickup counter', pickup_timezone = 'America/New_York',
@@ -184,8 +207,46 @@ select pg_temp.assert((select status = 'cancelled' and cancelled_at is not null 
   'owner B cancels own placed order');
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000c';
-select pg_temp.assert(not exists (select from public.shops) and not exists (select from public.orders),
-  'unprovisioned user has no shop or orders');
+select pg_temp.assert(
+  not exists (select from public.shops)
+  and not exists (select from public.shop_members)
+  and not exists (select from public.menu_items)
+  and not exists (select from public.orders)
+  and not exists (select from public.order_items),
+  'unprovisioned user has no shop, membership, menu, or orders'
+);
+
+do $$
+declare
+  changed_count integer;
+begin
+  update public.shops set paused = true where id = current_setting('pilot_test.shop_a_id')::uuid;
+  get diagnostics changed_count = row_count;
+  perform pg_temp.assert(changed_count = 0, 'unprovisioned user cannot mutate any shop');
+
+  update public.menu_items set price_cents = 1 where id = '10000000-0000-4000-8000-00000000000a';
+  get diagnostics changed_count = row_count;
+  perform pg_temp.assert(changed_count = 0, 'unprovisioned user cannot mutate any menu item');
+
+  update public.orders set status = 'accepted' where id = '20000000-0000-4000-8000-00000000000a';
+  get diagnostics changed_count = row_count;
+  perform pg_temp.assert(changed_count = 0, 'unprovisioned user cannot mutate any order');
+
+  begin
+    insert into public.shop_members (profile_id, shop_id)
+    values ('00000000-0000-4000-8000-00000000000c', current_setting('pilot_test.shop_a_id')::uuid);
+    raise exception 'Unprovisioned user claimed a shop';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    insert into public.menu_items (shop_id, name, price_cents)
+    values (current_setting('pilot_test.shop_a_id')::uuid, 'Forged item', 100);
+    raise exception 'Unprovisioned user inserted into shop A menu';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
 reset role;
 
 set local role anon;
