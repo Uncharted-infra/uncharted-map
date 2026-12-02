@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack -p 3001",
     "build": "node scripts/check-shared-kit.mjs && next build",
     "check:kit": "node scripts/check-shared-kit.mjs",
-    "test": "tsx --test scripts/check-shared-kit.test.mjs src/lib/data/agent-demo.test.ts",
+    "test": "tsx --test scripts/check-shared-kit.test.mjs src/lib/data/agent-demo.test.ts src/lib/data/dashboard-roles.test.ts",
     "test:kit": "node --test scripts/check-shared-kit.test.mjs",
     "test:prototype": "tsx --test scripts/design-prototype.test.ts",
     "start": "next start -p 3001",
