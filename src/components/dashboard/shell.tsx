@@ -5,9 +5,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Mo
 import { BarChart3, BookOpen, ClipboardList, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings, UserRound, Wallet } from "lucide-react";
 import { Alert, Button, Drawer, NavigationItem, Select, Skeleton } from "@/components/shared-kit/controls";
 import { AgentPanel } from "@/components/dashboard/agent-panel";
-import { RolePreviewContext, useStoredRolePreview } from "@/components/dashboard/role-preview";
+import { RolePreviewContext, useStoredPickupPreview, useStoredRolePreview } from "@/components/dashboard/role-preview";
 import { canPreviewRoute, DASHBOARD_LINKS, ROLE_HOME, ROLE_LABELS, type DashboardRole } from "@/lib/data/dashboard-roles";
-import { getDashboardOrders } from "@/lib/data/dashboard-orders";
 import type { Shop } from "@/lib/data";
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -31,7 +30,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
   const active = access === "active";
   const allowed = active && canPreviewRoute(role, pathname);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pickupOrders, setPickupOrders] = useState(() => getDashboardOrders().orders);
+  const { pickupOrders, setPickupOrders } = useStoredPickupPreview(shop.id);
   const sidebarRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const recoveryRef = useRef<HTMLButtonElement>(null);

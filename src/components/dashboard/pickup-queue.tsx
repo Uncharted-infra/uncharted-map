@@ -61,7 +61,7 @@ export function PickupQueue() {
   }
 
   return <div className="space-y-6">
-    <p className="text-sm text-muted-foreground">Fictional pickup snapshot · Demo updates last until reload, not in a live shop.</p>
+    <p className="text-sm text-muted-foreground">Fictional pickup snapshot · Demo updates stay in this tab, not in a live shop.</p>
     <div className="flex flex-wrap items-end gap-4 rounded-base border-2 border-border bg-background p-4">
       <Select label="Preview queue state" value={dataState} disabled={pending !== null} onChange={event => { setDataState(event.target.value as DataState); setSelected(null); setError(null); }} options={[{ value: "ready", label: "Sample orders" }, { value: "loading", label: "Loading" }, { value: "empty", label: "Empty" }, { value: "error", label: "Load failed" }]} />
       <Checkbox label="Fail next demo update" checked={failNext} disabled={pending !== null} onChange={event => setFailNext(event.target.checked)} />
