@@ -71,6 +71,21 @@ test("answers historical sales questions first and never runs a forecast for the
   assert.deepEqual(best.operations.map((step) => step.id), ["sales"]);
 });
 
+test("recognizes common weekly sales questions phrased without the word sales", () => {
+  for (const question of [
+    "How much did we sell last week?",
+    "How much did we sell this week?",
+    "How much have we made this week?",
+    "How much money did we make this week?",
+    "How much did we make last week?",
+    "What was our revenue this week?",
+  ]) {
+    const turn = current(finish(ask(createAgentThread(shopId), question)));
+    assert.match(turn.reply, /^The sample shows \$2,846 in sales/, question);
+    assert.deepEqual(turn.operations.map((step) => step.id), ["totals", "sales"], question);
+  }
+});
+
 test("stopping keeps completed steps and cancels unfinished work", () => {
   let thread = ask(createAgentThread(shopId), agentPrompts.forecast);
   for (let count = 0; count < 3; count++) thread = advance(thread);

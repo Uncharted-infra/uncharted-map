@@ -58,9 +58,13 @@ function operation(id: string, label: string, detail: string, result: string): O
 
 function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraft: Draft | null) {
   const question = request.question.toLowerCase();
+  const weekly = /\b(last|previous|past|this) week\b/.test(question);
   const forecast = /\b(weather|holidays?|forecast)\b/.test(question)
     || (/\bbake\b/.test(question) && !/\b(last|previous|past) week\b/.test(question));
-  const bestSeller = /\b(what sold|best sellers?|top sellers?|sold (?:best|the most))\b/.test(question);
+  const bestSeller = /\b(what sold|best sellers?|top sellers?|(?:sell|sold) (?:best|(?:the )?most))\b/.test(question);
+  const sales = /\b(sold|sales|revenue)\b/.test(question)
+    || (weekly && (/\bdid\b.*\bsell\b/.test(question)
+      || /\bhow much(?: money)? (?:did|have|has|was|were|we|i)\b.*\b(?:make|made)\b/.test(question)));
   let operations: Operation[] = [];
   let dataUsed: Source[] = [];
   let basis = "No shop records were opened.";
@@ -68,7 +72,7 @@ function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraf
   let draft: Draft | undefined;
   let partial = false;
 
-  if (forecast || bestSeller || /\b(sold|sales|revenue)\b/.test(question)) {
+  if (forecast || bestSeller || sales) {
     const { stats, topItems: items } = getOverviewFixture();
     const best = items.reduce((leader, item) => item.units > leader.units ? item : leader);
     const bestResult = `${best.name} led with ${best.units} units sold.`;
