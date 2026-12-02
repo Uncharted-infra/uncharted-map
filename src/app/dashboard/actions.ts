@@ -50,12 +50,15 @@ export async function updateShopAction(formData: FormData) {
   const shop = await requireShop();
   const name = String(formData.get("name") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const state = String(formData.get("state") ?? "").trim();
 
   if (hasSupabaseEnv()) {
     const supabase = await createClient();
     const updates: { name?: string; pickup_location?: string } = {};
     if (name) updates.name = name;
-    if (address) updates.pickup_location = address;
+    const pickupLocation = [address, city, state].filter(Boolean).join(", ");
+    if (pickupLocation) updates.pickup_location = pickupLocation;
     if (Object.keys(updates).length > 0) {
       const { error } = await supabase.from("shops").update(updates).eq("id", shop.id);
       if (error) throw error;
@@ -66,8 +69,8 @@ export async function updateShopAction(formData: FormData) {
       story: String(formData.get("story") ?? ""),
       phone: String(formData.get("phone") ?? ""),
       address,
-      city: String(formData.get("city") ?? ""),
-      state: String(formData.get("state") ?? ""),
+      city,
+      state,
     });
   }
   revalidatePath("/dashboard/settings");

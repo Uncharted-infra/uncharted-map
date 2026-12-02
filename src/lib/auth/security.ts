@@ -38,21 +38,37 @@ export function isSameOriginRequest(
     return false;
   }
 
-  let expectedOrigin: string;
+  const allowedOrigins = new Set<string>();
+  let fallbackProto = "https:";
   try {
-    expectedOrigin = new URL(request.url).origin;
+    const parsedUrl = new URL(request.url);
+    allowedOrigins.add(parsedUrl.origin);
+    fallbackProto = parsedUrl.protocol;
   } catch {
     return false;
   }
 
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const effectiveProto = forwardedProto === "https" || forwardedProto === "http" ? `${forwardedProto}:` : fallbackProto;
+
+  for (const rawHost of [request.headers.get("x-forwarded-host"), request.headers.get("host")]) {
+    const host = rawHost?.split(",")[0]?.trim();
+    if (!host) continue;
+    try {
+      allowedOrigins.add(new URL(`${effectiveProto}//${host}`).origin);
+    } catch {
+      // Ignore malformed host headers.
+    }
+  }
+
   const originHeader = request.headers.get("origin")?.trim();
   if (originHeader) {
-    if (originHeader !== expectedOrigin) return false;
+    if (!allowedOrigins.has(originHeader)) return false;
   } else {
     const refererHeader = request.headers.get("referer")?.trim();
     if (refererHeader) {
       try {
-        if (new URL(refererHeader).origin !== expectedOrigin) return false;
+        if (!allowedOrigins.has(new URL(refererHeader).origin)) return false;
       } catch {
         return false;
       }

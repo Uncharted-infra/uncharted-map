@@ -269,6 +269,23 @@ test("isSameOriginRequest blocks cross-site auth submissions and formatClearedCo
     false,
   );
 
+  // Network / forwarded host matching browser origin is allowed
+  assert.equal(
+    isSameOriginRequest(
+      {
+        url: "http://localhost:3001/api/auth/otp",
+        headers: new Headers({
+          host: "192.168.1.42:3001",
+          origin: "http://192.168.1.42:3001",
+          "sec-fetch-site": "same-origin",
+          "content-type": "application/json",
+        }),
+      },
+      { requireJsonContentType: true },
+    ),
+    true,
+  );
+
   // Domain-scoped and host-only cleared cookie headers can both be emitted without collision
   const domainHeader = formatClearedCookieHeader("sb-test-auth-token", {
     domain: ".uncharted.sh",

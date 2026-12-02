@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateShopAction } from "@/app/dashboard/actions";
 import { requireShop } from "@/lib/auth/shop";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function SettingsPage({
   searchParams,
@@ -11,6 +13,19 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const [{ saved }, shop] = await Promise.all([searchParams, requireShop()]);
+  let defaultAddress = shop.address;
+
+  if (hasSupabaseEnv() && !defaultAddress) {
+    const supabase = await createClient();
+    const { data: row } = await supabase
+      .from("shops")
+      .select("pickup_location")
+      .eq("id", shop.id)
+      .maybeSingle();
+    if (row?.pickup_location) {
+      defaultAddress = row.pickup_location;
+    }
+  }
 
   return (
     <div className="max-w-xl">
@@ -39,7 +54,7 @@ export default async function SettingsPage({
           </div>
           <div>
             <Label htmlFor="address" className="font-mono text-[11px] font-bold uppercase text-muted-foreground">Address</Label>
-            <Input id="address" name="address" defaultValue={shop.address} className="mt-1" />
+            <Input id="address" name="address" defaultValue={defaultAddress} className="mt-1" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
