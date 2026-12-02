@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { publicEnv } from "./public";
-import { appEnv, serverEnv } from "./server";
+import { appEnv, serverEnv, serverSecretNames } from "./server";
 
 function setEnv(t: TestContext, name: string, value: string | undefined) {
   const previous = process.env[name];
@@ -19,6 +19,15 @@ test("missing environment uses development and does not require secrets", (t) =>
   assert.equal(appEnv(), "development");
   assert.equal(serverEnv().STRIPE_SECRET_KEY, undefined);
   assert.ok(Object.keys(publicEnv).every((name) => name.startsWith("NEXT_PUBLIC_")));
+});
+
+test("Gemini API key is optional and server-only", (t) => {
+  setEnv(t, "GEMINI_API_KEY", "");
+  assert.equal(serverEnv().GEMINI_API_KEY, undefined);
+  process.env.GEMINI_API_KEY = "gemini_test_fake";
+  assert.equal(serverEnv().GEMINI_API_KEY, "gemini_test_fake");
+  assert.ok(serverSecretNames.includes("GEMINI_API_KEY"));
+  assert.ok(!Object.hasOwn(publicEnv, "NEXT_PUBLIC_GEMINI_API_KEY"));
 });
 
 for (const environment of ["development", "preview", "production"]) {
