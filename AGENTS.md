@@ -9,7 +9,7 @@ The product is split across two repos so every agent knows where its work goes. 
 | Repo | Role | Work that goes here | Dev port |
 |---|---|---|---|
 | `uncharted-map` | **The owner dashboard app** (map.uncharted.sh), front and back end. | All dashboard screens (dashboard, agent UI, harness UI), plus the harness layer, data (providers, zod schemas, Supabase schema/RLS/migrations), auth, API routes, secrets, and their tests. | :3001 |
-| `uncharted-site` | **The public landing site only** (uncharted.sh). | Landing, `/platform`, `/pricing`, nav, copy. No dashboard screens, no secrets, no auth, no direct database access. | :3000 |
+| `uncharted-site` | **The public landing site only** (uncharted.sh). | Landing, `/product`, `/use-cases`, `/pricing`, `/shop`, nav, copy. No dashboard screens, no secrets, no auth, no direct database access. | :3000 |
 
 - Anything a signed-in owner sees or uses goes in `uncharted-map`. Only public marketing pages go in `uncharted-site`.
 - The site only links into the map app (via `NEXT_PUBLIC_MAP_ORIGIN`).
@@ -27,9 +27,11 @@ Shared stack: Next.js 16 (App Router), React 19, Tailwind v4, TypeScript strict,
 The public site's job is owner acquisition. Copy is **geo-agnostic**: any sweets shop can sign up, so do not add city or neighborhood references.
 
 - `/`: landing. Owner-first pitch: hero + product-mock dashboard preview, flavor-trend marquee, how-it-works, network insights, CTA.
-- `/platform`: module tour (Overview, Orders, Inventory, Flavor Lab) built from the demo cards + how-it-works steps.
+- `/product`: module tour (Overview, Orders, Inventory, Flavor Lab) built from the demo cards + how-it-works steps.
+- `/use-cases`: by shop type (tabs with a "day at the counter" timeline) and by job (cards linking into `/product`).
 - `/pricing`: free-while-building plan, early shop promise, roadmap, pricing FAQ.
-- Nav: Uncharted · Home · Platform · Pricing · Log in.
+- `/shop`: redirects to the door demo (`/#door`).
+- Nav: Uncharted · Home · Product · Use cases · Pricing · Log in (links collapse into a menu below `sm`).
 - All conversion CTAs point to the map app: `/dashboard` (demo), `/signup` (CTA label: "Sign up", never "Claim your shop"), `/login`.
 - Consumer marketplace routes (`/shops`, `/cart`, `/checkout`, `/flavors`, `/owners`) were built and then **cut**. Do not restore them without Ayush's direction. The seed data layer stays for future reuse.
 - **No secrets on this app.** No Supabase keys and no auth callbacks. Login and account links go to `NEXT_PUBLIC_MAP_ORIGIN`. Guest-first UX.
@@ -83,15 +85,20 @@ pnpm build
 
 ```bash
 pnpm lint              # eslint
-pnpm typecheck         # TypeScript strict
-pnpm test              # all tests
-pnpm check:env         # check public names and client/server env boundaries
 pnpm build             # production build
+pnpm test:kit          # shared-kit parity and drift guard
+# Single shared-kit test:
+pnpm exec node --test --test-name-pattern="contract copies must agree" scripts/check-shared-kit.test.mjs
+
+# uncharted-map only:
+pnpm typecheck         # TypeScript strict
+pnpm test              # harness and environment tests
+pnpm check:env         # check public names and client/server env boundaries
 # Single test file:
 pnpm exec node --import tsx --import ./scripts/assert-test-env.ts --test path/to/file.test.ts
 ```
 
-- All checks above must pass before committing.
+- All checks for the repository must pass before committing.
 - Run `pnpm dev` and check the change in the browser.
 - Never delete, weaken, or rewrite a test to make a change pass.
 - Do not claim that an interrupted or timed-out run passed.

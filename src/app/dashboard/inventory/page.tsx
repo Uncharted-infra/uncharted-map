@@ -1,105 +1,79 @@
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import {
+  Alert,
+  Card,
+  CardContent,
+  StatusBadge,
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { requireShop } from "@/lib/auth/shop";
-import { data } from "@/lib/data";
-import { cn } from "@/lib/utils";
+} from "@/components/shared-kit/controls";
+import { getInventoryDemo } from "@/lib/data/inventory-demo";
 
-export default async function InventoryPage() {
-  const shop = await requireShop();
-  const [inventory, suggestions] = await Promise.all([
-    data.getInventory(shop.id),
-    data.getReorderSuggestions(shop.id),
-  ]);
-  const suggestionBySku = new Map(suggestions.map((s) => [s.item.sku, s]));
+export default function InventoryPage() {
+  const { recommendation, items } = getInventoryDemo();
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Inventory</h1>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">
-          What&apos;s on the shelf vs. what the week will eat.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <p className="text-xs text-muted-foreground">Fixed demo snapshot · Stock and usage are illustrative</p>
+      <Alert title={recommendation.title} tone="info">{recommendation.detail}</Alert>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <Card className="gap-0 overflow-hidden p-0">
-          <Table>
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardContent className="px-0">
+          <div role="region" aria-label="Ingredient stock table, scroll horizontally for all columns" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 [&>div]:overflow-visible">
+          <Table className="min-w-[620px] border-0">
+            <TableCaption className="sr-only">
+              Ingredient stock, weekly usage, estimated days left, and reorder status.
+            </TableCaption>
             <TableHeader>
               <TableRow className="bg-sand-deep">
-                <TableHead className="h-10 pl-4 font-mono text-[11px] font-bold uppercase">Item</TableHead>
-                <TableHead className="h-10 font-mono text-[11px] font-bold uppercase">Supplier</TableHead>
-                <TableHead className="h-10 text-right font-mono text-[11px] font-bold uppercase">On hand</TableHead>
-                <TableHead className="h-10 text-right font-mono text-[11px] font-bold uppercase">Reorder at</TableHead>
-                <TableHead className="h-10 pr-4 text-right font-mono text-[11px] font-bold uppercase">Status</TableHead>
+                <TableHead scope="col" className="font-mono text-xs font-bold uppercase">
+                  Ingredient
+                </TableHead>
+                <TableHead scope="col" className="text-right font-mono text-xs font-bold uppercase">
+                  On hand
+                </TableHead>
+                <TableHead scope="col" className="text-right font-mono text-xs font-bold uppercase">
+                  Per week
+                </TableHead>
+                <TableHead scope="col" className="text-right font-mono text-xs font-bold uppercase">
+                  Days left
+                </TableHead>
+                <TableHead scope="col">
+                  <span className="sr-only">Reorder status</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {inventory.map((item) => {
-                const s = suggestionBySku.get(item.sku);
-                const low = item.qty <= item.reorderPoint;
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="py-3 pl-4">
-                      <p className="font-bold">{item.label}</p>
-                      <p className="font-mono text-[11px] font-bold text-muted-foreground">{item.sku}</p>
-                    </TableCell>
-                    <TableCell className="py-3 font-medium text-muted-foreground">{item.supplier}</TableCell>
-                    <TableCell className="py-3 text-right font-mono font-bold tabular-nums">
-                      {item.qty} {item.unit}
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-mono font-bold tabular-nums text-muted-foreground">
-                      {item.reorderPoint} {item.unit}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4 text-right">
-                      {s ? (
-                        <Badge>~{s.daysLeft}d left</Badge>
-                      ) : low ? (
-                        <Badge variant="neutral" className="bg-main text-main-foreground">
-                          Reorder
-                        </Badge>
-                      ) : (
-                        <Badge variant="neutral" className="bg-blue">
-                          OK
-                        </Badge>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {items.map((item) => (
+                <TableRow key={item.id} className="h-14">
+                  <TableCell className="whitespace-nowrap font-medium">
+                    {item.ingredient}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-mono text-sm font-bold tabular-nums text-muted-foreground">
+                    {item.onHand}{item.unit && ` ${item.unit}`}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-mono text-sm font-bold tabular-nums text-muted-foreground">
+                    {item.perWeek}{item.unit && ` ${item.unit}`}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-sm font-bold tabular-nums">
+                    {item.daysLeft}d
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {item.reorder && (
+                      <StatusBadge tone="attention">Reorder</StatusBadge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
-        </Card>
-
-        <Card className={cn("h-fit bg-blue p-5", suggestions.length === 0 && "opacity-60")}>
-          <p className="font-display text-lg font-extrabold">
-            Reorder suggestions
-          </p>
-          <div className="mt-3 space-y-2">
-            {suggestions.map((s) => (
-              <div key={s.item.id} className="rounded-base border-2 border-border bg-secondary-background p-3">
-                <p className="text-sm font-bold">{s.item.label}</p>
-                <p className="mt-0.5 font-mono text-[11px] font-bold text-muted-foreground">
-                  ~{s.daysLeft} days at current pace · {s.item.supplier}
-                </p>
-              </div>
-            ))}
-            {suggestions.length === 0 && (
-              <p className="text-sm font-medium">Nothing to reorder this week.</p>
-            )}
           </div>
-          <p className="mt-4 border-t-2 border-border pt-3 font-mono text-[11px] font-bold leading-relaxed">
-            Estimated from your last 14 days of sales. Gets smarter as you sell.
-          </p>
-        </Card>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
