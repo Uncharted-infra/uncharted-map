@@ -1,93 +1,104 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCallback, useRef, useSyncExternalStore } from "react";
+import { BookOpen, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings } from "lucide-react";
+import { Badge, Button, Drawer, NavigationItem } from "@/components/shared-kit/controls";
 import type { Shop } from "@/lib/data";
-import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/dashboard", label: "Today" },
-  { href: "/dashboard/orders", label: "Orders" },
-  { href: "/dashboard/menu", label: "Menu" },
-  { href: "/dashboard/inventory", label: "Inventory" },
-  { href: "/dashboard/insights", label: "Insights" },
-  { href: "/dashboard/settings", label: "Settings" },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/orders", label: "Orders", icon: ReceiptText },
+  { href: "/dashboard/inventory", label: "Inventory", icon: Package },
+  { href: "/dashboard/insights", label: "Flavor Lab", icon: FlaskConical },
 ];
 
-const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
+const TOOL_LINKS = [
+  { href: "/dashboard/menu", label: "Menu items", icon: BookOpen },
+  { href: "/dashboard/settings", label: "Shop settings", icon: Settings },
+];
 
-export function DashboardShell({
-  shop,
-  children,
-}: {
-  shop: Shop;
-  children: React.ReactNode;
-}) {
+export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isSignedIn: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
-  const location = [shop.city, shop.state].filter(Boolean).join(", ");
+  const sidebarRef = useRef<HTMLElement>(null);
+  const subscribeToMobileLayout = useCallback((onChange: () => void) => {
+    // Browser font changes can update CSS layout without a media-query change event.
+    const observer = new ResizeObserver(onChange);
+    if (sidebarRef.current) observer.observe(sidebarRef.current);
+    return () => observer.disconnect();
+  }, []);
+  const getMobileLayout = useCallback(() => (
+    sidebarRef.current !== null && window.getComputedStyle(sidebarRef.current).display === "none"
+  ), []);
+  const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
+  const title = LINKS.find((link) => link.href === pathname)?.label
+    ?? (pathname.startsWith("/dashboard/menu") ? "Menu" : "Settings");
+
+  const navigation = LINKS.map((link) => (
+    <NavigationItem
+      key={link.href}
+      href={link.href}
+      current={pathname === link.href}
+      icon={<link.icon strokeWidth={2.25} aria-hidden="true" />}
+    >
+      {link.label}
+    </NavigationItem>
+  ));
+
+  const shopTools = (
+    <nav aria-label="Shop tools" className="mt-6 grid gap-2 border-t-2 border-border pt-4">
+      {TOOL_LINKS.map((link) => (
+        <NavigationItem key={link.href} href={link.href} current={pathname === link.href} icon={<link.icon strokeWidth={2.25} aria-hidden="true" />}>
+          {link.label}
+        </NavigationItem>
+      ))}
+    </nav>
+  );
+
+  const signOut = isSignedIn ? (
+    <form action="/auth/signout" method="post" className="mt-4 border-t-2 border-border pt-4">
+      <Button type="submit" variant="neutral" className="w-full">Sign out</Button>
+    </form>
+  ) : null;
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-56 shrink-0 flex-col border-r-2 border-border bg-sand-deep md:flex">
-        <div className="flex h-16 items-center gap-2 border-b-2 border-border px-5">
-          <span className="inline-block size-4 border-2 border-border bg-main" />
-          <span className="font-display text-xl font-extrabold tracking-tight">Uncharted</span>
+    <div className="mb-1 mr-1 flex min-h-[calc(100dvh-4px)] flex-col rounded-base border-2 border-border bg-sand-deep shadow-shadow lg:flex-row [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2">
+      <a href="#dashboard-content" className="sr-only z-10 rounded-base border-2 border-border bg-secondary-background p-3 font-bold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
+        Skip to content
+      </a>
+      <aside ref={sidebarRef} className="hidden w-56 shrink-0 border-r-2 border-border p-3 lg:block">
+        <div className="mb-6 flex items-start gap-2 px-1 pt-1">
+          <span className="mt-1 inline-block size-5 shrink-0 border-2 border-border bg-main" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="break-words font-display text-base font-extrabold">{shop.name}</p>
+            <p className="mt-1 font-mono text-xs font-bold">Demo · Owner view</p>
+          </div>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cn(
-                "block rounded-base border-2 border-transparent px-3 py-2 text-sm font-bold transition-colors",
-                pathname === l.href
-                  ? "border-border bg-main text-main-foreground shadow-shadow"
-                  : "hover:border-border hover:bg-secondary-background"
-              )}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="border-t-2 border-border p-3">
-          <a
-            href={siteOrigin}
-            className="block rounded-base border-2 border-transparent px-3 py-2 text-sm font-bold transition-colors hover:border-border hover:bg-secondary-background"
-          >
-            ← uncharted.sh
-          </a>
-          <form action="/auth/signout" method="post" className="mt-1">
-            <button
-              type="submit"
-              className="block w-full rounded-base border-2 border-transparent px-3 py-2 text-left text-sm font-bold transition-colors hover:border-border hover:bg-secondary-background"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
+        <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+        {shopTools}
+        {signOut}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b-2 border-border bg-background px-6">
-          <span className="font-display text-xl font-extrabold">{shop.name}</span>
-          <nav className="flex gap-4 text-sm font-bold md:hidden">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={cn(pathname === l.href ? "text-main" : "text-muted-foreground")}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          {location && (
-            <span className="hidden rounded-base border-2 border-border bg-secondary-background px-2 py-0.5 font-mono text-xs font-bold md:block">
-              {location}
-            </span>
-          )}
+      <div className="flex min-h-16 items-center gap-3 border-b-2 border-border px-4 py-2 min-[390px]:px-5 lg:hidden">
+        <div className="shrink-0 [&>button]:min-h-11">
+          {mobileLayout && <Drawer side="left" triggerLabel="Menu" title="Dashboard menu" description={`${shop.name} · Demo · Owner view`}>
+            <nav aria-label="Dashboard" className="grid gap-2">{navigation}</nav>
+            {shopTools}
+            {signOut}
+          </Drawer>}
+        </div>
+        <div className="min-w-0">
+          <p className="break-words font-display text-base font-extrabold">{shop.name}</p>
+          <p className="font-mono text-xs font-bold">Demo · Owner view</p>
+        </div>
+      </div>
+
+      <div className="m-3 flex min-w-0 flex-1 flex-col rounded-base border-2 border-border bg-secondary-background shadow-shadow lg:ml-0">
+        <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b-2 border-border px-4 py-4 min-[390px]:px-5 lg:px-8">
+          <h1 className="font-display text-[28px] leading-9 font-extrabold md:text-[32px] md:leading-10">{title}</h1>
+          <Badge variant="neutral" className="bg-background px-2 py-0 font-mono font-bold">Last 7 days</Badge>
         </header>
-        <main className="flex-1 px-6 py-8">{children}</main>
+        <main id="dashboard-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none min-[390px]:px-5 lg:p-8">{children}</main>
       </div>
     </div>
   );

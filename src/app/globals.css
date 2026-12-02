@@ -112,7 +112,7 @@
   --sand-deep: #E6D2A6;
   --foreground: #000000;
   --main: #FF4B4B;
-  --main-foreground: #FFFFFF;
+  --main-foreground: #000000;
   --blue: #3D8BFF;
   --blue-foreground: #000000;
   --border: #000000;
@@ -142,7 +142,7 @@
   --sidebar: var(--sand-deep);
   --sidebar-foreground: #000000;
   --sidebar-primary: var(--main);
-  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-primary-foreground: #000000;
   --sidebar-accent: var(--secondary-background);
   --sidebar-accent-foreground: #000000;
   --sidebar-border: #000000;
