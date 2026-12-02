@@ -24,6 +24,14 @@ test("sample team edits preserve the owner and prevent duplicate or owner invite
   assert.equal(members[1].role, "manager");
 });
 
+test("closing a day accepts cleared disabled times, but reopening requires both times", () => {
+  const { hours } = getAdminDemo(seedShops[0]);
+  const closed = { ...hours, days: hours.days.map(day => day.day === "tue" ? { ...day, closed: true, opens: "", closes: "" } : day) };
+  assert.equal(adminHoursSchema.safeParse(closed).success, true);
+  const reopened = { ...closed, days: closed.days.map(day => day.day === "tue" ? { ...day, closed: false } : day) };
+  assert.equal(adminHoursSchema.safeParse(reopened).success, false);
+});
+
 test("exports include valid demo edits but reject invalid profile and reversed hours drafts", () => {
   const shop = seedShops.find(shop => shop.id === "shop-butter-rye")!;
   const fixture = getAdminDemo(shop);

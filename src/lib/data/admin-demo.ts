@@ -16,11 +16,15 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a valid time.");
 export const adminHoursSchema = z.object({
   timezone: z.enum(["America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Asia/Kolkata"]),
   preparationMinutes: z.number().int().min(5).max(120),
-  days: z.array(z.object({ day: z.enum(days), closed: z.boolean(), opens: time, closes: time })).length(7),
+  days: z.array(z.object({ day: z.enum(days), closed: z.boolean(), opens: time.or(z.literal("")), closes: time.or(z.literal("")) })).length(7),
 }).superRefine((hours, context) => {
   if (new Set(hours.days.map(day => day.day)).size !== 7) context.addIssue({ code: "custom", path: ["days"], message: "Include each day once." });
   hours.days.forEach((day, index) => {
-    if (!day.closed && day.closes <= day.opens) context.addIssue({ code: "custom", path: ["days", index, "closes"], message: "Closing time must follow opening time. Split overnight hours into separate days." });
+    if (day.closed) return;
+    for (const key of ["opens", "closes"] as const) {
+      if (!day[key]) context.addIssue({ code: "custom", path: ["days", index, key], message: "Enter opening and closing times for open days." });
+    }
+    if (day.opens && day.closes && day.closes <= day.opens) context.addIssue({ code: "custom", path: ["days", index, "closes"], message: "Closing time must follow opening time. Split overnight hours into separate days." });
   });
 });
 
