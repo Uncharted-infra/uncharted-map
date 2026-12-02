@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { agentPrompts, agentThreadReducer, createAgentThread } from "./agent-demo";
+
+const shopId = "shop-demo";
+const time = "2026-12-02T18:00:00.000Z";
+type Thread = ReturnType<typeof createAgentThread>;
+
+function ask(thread: Thread, question: string, id = "web-1") {
+  return agentThreadReducer(thread, { type: "ask", id, time, request: { shopId, question, channel: "web" } });
+}
+
+function current(thread: Thread) {
+  const turn = thread.turns.at(-1);
+  assert.ok(turn);
+  return turn;
+}
+
+function advance(thread: Thread) {
+  return agentThreadReducer(thread, { type: "tick", id: current(thread).id });
+}
+
+function finish(thread: Thread) {
+  for (let count = 0; count < 100 && thread.run; count++) thread = advance(thread);
+  assert.equal(thread.run, null);
+  return thread;
+}
+
+test("streams a web answer into the same thread as a sample text question", () => {
+  const initial = createAgentThread(shopId);
+  const start = ask(initial, agentPrompts.forecast);
+  let thread = start;
+  assert.equal(current(thread).reply, "");
+  for (let count = 0; count < 5; count++) thread = advance(thread);
+  const firstChunk = current(thread).reply;
+  assert.ok(firstChunk.length > 0 && firstChunk.length < current(thread).answer.answer.length);
+  const secondChunk = current(advance(thread)).reply;
+  assert.ok(secondChunk.startsWith(firstChunk) && secondChunk.length > firstChunk.length);
+  const complete = finish(thread);
+  assert.equal(complete.turns[0], initial.turns[0]);
+  assert.equal(complete.turns[0].request.channel, "sms");
+  assert.equal(current(complete).request.channel, "web");
+  assert.equal(current(complete).reply, current(complete).answer.answer);
+  assert.equal(current(complete).status, "complete");
+});
+
+test("shows each operation live and preserves a partial result when the forecast fails", () => {
+  const statuses = (thread: Thread) => current(thread).operations.map((step) => step.status);
+  let thread = ask(createAgentThread(shopId), "Can you forecast the bake with holiday demand?");
+  for (const expected of [
+    ["queued", "queued"], ["running", "queued"], ["succeeded", "queued"],
+    ["succeeded", "running"], ["succeeded", "failed"],
+  ]) {
+    assert.deepEqual(statuses(thread), expected);
+    thread = advance(thread);
+  }
+  const turn = current(finish(thread));
+  assert.equal(turn.status, "partial");
+  assert.match(turn.operations[1].result, /No adjusted forecast/);
+  assert.deepEqual(turn.answer.analysis.dataUsed.map(({ source }) => source), ["Sample item sales · last 7 days"]);
+});
+
+test("stopping keeps completed steps and cancels unfinished work", () => {
+  let thread = ask(createAgentThread(shopId), agentPrompts.forecast);
+  for (let count = 0; count < 3; count++) thread = advance(thread);
+  const stopped = agentThreadReducer(thread, { type: "stop", id: current(thread).id });
+  assert.equal(current(stopped).status, "stopped");
+  assert.deepEqual(current(stopped).operations.map((step) => step.status), ["succeeded", "canceled"]);
+  assert.equal(advance(stopped), stopped);
+});
+
+test("denying leaves nothing saved; approving a later draft saves once and records the change", () => {
+  const running = ask(createAgentThread(shopId), agentPrompts.draft);
+  assert.equal(agentThreadReducer(running, { type: "approve", id: "web-1" }), running);
+  const waiting = finish(running);
+  assert.equal(current(waiting).status, "waiting");
+  assert.equal(waiting.approvedDraft, null);
+  assert.equal(ask(waiting, agentPrompts.orders, "web-2"), waiting);
+  const denied = agentThreadReducer(waiting, { type: "deny", id: "web-1" });
+  assert.equal(denied.approvedDraft, null);
+  assert.equal(current(denied).status, "denied");
+  assert.match(current(denied).operations.at(-1)?.result ?? "", /No draft saved/);
+  const retry = finish(ask(denied, agentPrompts.draft, "web-2"));
+  assert.equal(agentThreadReducer(retry, { type: "approve", id: "web-1" }), retry);
+  const approved = agentThreadReducer(retry, { type: "approve", id: "web-2" });
+  assert.equal(current(approved).status, "approved");
+  assert.deepEqual(approved.approvedDraft, current(approved).draft);
+  assert.match(current(approved).operations.at(-1)?.result ?? "", /Draft saved in this demo log only/);
+  assert.equal(agentThreadReducer(approved, { type: "deny", id: "web-2" }), approved);
+  const duplicate = current(finish(ask(approved, agentPrompts.draft, "web-3")));
+  assert.equal(duplicate.status, "complete");
+  assert.match(duplicate.reply, /already saved/);
+});

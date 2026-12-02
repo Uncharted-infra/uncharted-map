@@ -6,9 +6,9 @@ export default function DashboardPage() {
   const overview = getOverviewFixture();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6">
       <p className="text-xs text-muted-foreground">Fixed demo snapshot · USD · Changes vs previous 7 days</p>
-      <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 [&>article]:min-w-0 [&_.uc-metric-value]:break-words">
+      <div className="grid min-w-0 grid-cols-1 gap-6 @min-[28rem]:grid-cols-2 @min-[60rem]:grid-cols-4 [&>article]:min-w-0 [&_.uc-metric-value]:[overflow-wrap:anywhere]">
         {overview.stats.map((stat) => (
           <MetricCard key={stat.label} label={stat.label} value={stat.value} detail={stat.delta ? `${stat.delta} vs previous 7 days` : "Fixed demo snapshot"} />
         ))}
@@ -62,7 +62,7 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-6 @min-[48rem]:grid-cols-2">
         <Card className="min-w-0 gap-0 overflow-hidden py-0">
           <CardHeader className="border-b-2 border-border bg-sand-deep py-4">
             <CardTitle className="font-display text-2xl leading-8 font-extrabold">
