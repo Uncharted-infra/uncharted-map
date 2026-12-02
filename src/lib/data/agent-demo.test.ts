@@ -95,6 +95,40 @@ test("stopping keeps completed steps and cancels unfinished work", () => {
   assert.equal(advance(stopped), stopped);
 });
 
+test("weekly order totals do not get confused with ready pickup counts", () => {
+  for (const question of ["How many orders did we have this week?", "How many orders were there last week?", "Orders over the past 7 days?"]) {
+    const turn = current(finish(ask(createAgentThread(shopId), question)));
+    assert.match(turn.reply, /214 orders over the last 7 days/);
+    assert.deepEqual(turn.operations.map(step => step.id), ["totals", "sales"]);
+  }
+  const pickups = current(finish(ask(createAgentThread(shopId), "Which orders are ready for pickup this week?")));
+  assert.match(pickups.reply, /2 orders are ready for pickup/);
+  assert.deepEqual(pickups.operations.map(step => step.id), ["orders"]);
+});
+
+test("unsupported inventory requests never substitute a pistachio draft", () => {
+  for (const question of ["Draft a cake box reorder", "What stock of flour do I have?", "Draft a reorder"]) {
+    const turn = current(finish(ask(createAgentThread(shopId), question)));
+    assert.equal(turn.status, "complete");
+    assert.equal(turn.draft, undefined);
+    assert.deepEqual(turn.operations, []);
+    assert.match(turn.reply, /pistachio paste inventory and reorder drafts only/);
+  }
+});
+
+test("reduced-motion delivery reveals all reply text at once without skipping tool steps or approval", () => {
+  let thread = ask(createAgentThread(shopId), agentPrompts.draft);
+  assert.equal(agentThreadReducer(thread, { type: "flush-text", id: current(thread).id }), thread);
+  while (thread.run?.frames[0]?.type === "operation") thread = advance(thread);
+  assert.equal(current(thread).reply, "");
+  const revealed = agentThreadReducer(thread, { type: "flush-text", id: current(thread).id });
+  assert.equal(current(revealed).reply, current(revealed).answer.answer);
+  assert.equal(current(revealed).operations.every(step => step.status === "succeeded"), true);
+  const waiting = finish(revealed);
+  assert.equal(current(waiting).status, "waiting");
+  assert.equal(waiting.approvedDraft, null);
+});
+
 test("denying leaves nothing saved; approving a later draft saves once and records the change", () => {
   const running = ask(createAgentThread(shopId), agentPrompts.draft);
   assert.equal(agentThreadReducer(running, { type: "approve", id: "web-1" }), running);

@@ -43,7 +43,7 @@ type Run = { turnId: string; frames: Frame[] };
 type Thread = { turns: AgentTurn[]; run: Run | null; approvedDraft: Draft | null };
 type Event =
   | { type: "ask"; request: DemoAsk; id: string; time: string }
-  | { type: "tick" | "stop" | "approve" | "deny"; id: string };
+  | { type: "tick" | "flush-text" | "stop" | "approve" | "deny"; id: string };
 
 export const agentQuestionLimit = 500;
 export const agentPrompts = {
@@ -58,7 +58,8 @@ function operation(id: string, label: string, detail: string, result: string): O
 
 function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraft: Draft | null) {
   const question = request.question.toLowerCase();
-  const weekly = /\b(last|previous|past|this) week\b/.test(question);
+  const weekly = /\b(?:(?:last|previous|past|this) week|(?:last|past) (?:7|seven) days)\b/.test(question);
+  const weeklyOrders = weekly && /\borders?\b/.test(question) && !/\b(pickups?|ready|queue|status)\b/.test(question);
   const forecast = /\b(weather|holidays?|forecast)\b/.test(question)
     || (/\bbake\b/.test(question) && !/\b(last|previous|past) week\b/.test(question));
   const bestSeller = /\b(what sold|best sellers?|top sellers?|(?:sell|sold) (?:best|(?:the )?most))\b/.test(question);
@@ -72,7 +73,7 @@ function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraf
   let draft: Draft | undefined;
   let partial = false;
 
-  if (forecast || bestSeller || sales) {
+  if (forecast || bestSeller || sales || weeklyOrders) {
     const { stats, topItems: items } = getOverviewFixture();
     const best = items.reduce((leader, item) => item.units > leader.units ? item : leader);
     const bestResult = `${best.name} led with ${best.units} units sold.`;
@@ -99,7 +100,9 @@ function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraf
         operations.unshift(operation("totals", "Read sales totals", "Checking the sample overview for sales and order totals.", summary));
       }
     }
-  } else if (/\b(pistachio|reorder|stock|inventory)\b/.test(question)) {
+  } else if (/\b(reorder|stock|inventory)\b/.test(question) && !/\bpistachio\b/.test(question)) {
+    answer = "This sample log supports pistachio paste inventory and reorder drafts only. I haven’t checked another ingredient or prepared a draft. Ask about pistachio paste to try the sample.";
+  } else if (/\bpistachio\b/.test(question)) {
     const item = getInventoryDemo().items[0];
     const quantity = `${item.perWeek} ${item.unit}`;
     const wantsDraft = /\b(draft|reorder)\b/.test(question);
@@ -181,6 +184,17 @@ export function agentThreadReducer(thread: Thread, event: Event): Thread {
       status: "stopped",
       operations: current.operations.map((step) => step.status === "running" || step.status === "queued" ? { ...step, status: "canceled" } : step),
     });
+  }
+  if (event.type === "flush-text") {
+    let index = 0;
+    let reply = current.reply;
+    while (thread.run.frames[index]?.type === "text") {
+      const frame = thread.run.frames[index];
+      if (frame.type === "text") reply += frame.chunk;
+      index++;
+    }
+    if (index === 0) return thread;
+    return update({ ...current, reply }, { ...thread.run, frames: thread.run.frames.slice(index) });
   }
   if (event.type !== "tick") return thread;
   const [frame, ...frames] = thread.run.frames;

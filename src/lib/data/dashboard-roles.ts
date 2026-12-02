@@ -21,6 +21,7 @@ export const DASHBOARD_LINKS = [
   { href: "/dashboard/inventory", label: "Inventory", roles: ["owner", "manager"] },
   { href: "/dashboard/operations/reports", label: "Operations report", roles: ["owner", "manager"] },
   { href: "/dashboard/insights", label: "Flavor Lab", roles: ["owner"] },
+  { href: "/dashboard/finance", label: "Financial reports", roles: ["owner"] },
   { href: "/dashboard/settings", label: "Shop settings", roles: ["owner"] },
   { href: "/dashboard/account", label: "My account", roles: ["owner", "manager", "staff"] },
 ] satisfies { href: string; label: string; roles: DashboardRole[] }[];

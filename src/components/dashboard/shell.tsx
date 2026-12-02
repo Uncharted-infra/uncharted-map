@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
-import { BarChart3, BookOpen, ClipboardList, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings, UserRound } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings, UserRound, Wallet } from "lucide-react";
 import { Alert, Button, Drawer, NavigationItem, Select, Skeleton } from "@/components/shared-kit/controls";
 import { AgentPanel } from "@/components/dashboard/agent-panel";
 import { RolePreviewContext, useStoredRolePreview } from "@/components/dashboard/role-preview";
@@ -18,6 +18,7 @@ const ICONS: Record<string, typeof LayoutDashboard> = {
   "/dashboard/inventory": Package,
   "/dashboard/operations/reports": BarChart3,
   "/dashboard/insights": FlaskConical,
+  "/dashboard/finance": Wallet,
   "/dashboard/settings": Settings,
   "/dashboard/account": UserRound,
 };
@@ -29,6 +30,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
   const active = access === "active";
   const allowed = active && canPreviewRoute(role, pathname);
   const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const recoveryRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -36,11 +38,15 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
     (access === "active" ? mainRef.current : recoveryRef.current)?.focus();
   }, [access, hydrated, role, pathname]);
   const subscribeToMobileLayout = useCallback((onChange: () => void) => {
-    const media = window.matchMedia("(width < 64rem)");
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-  const getMobileLayout = useCallback(() => window.matchMedia("(width < 64rem)").matches, []);
+    if (!hydrated) return () => {};
+    // Browser font changes can update CSS layout without a media-query change event.
+    const observer = new ResizeObserver(onChange);
+    if (sidebarRef.current) observer.observe(sidebarRef.current);
+    return () => observer.disconnect();
+  }, [hydrated]);
+  const getMobileLayout = useCallback(() => (
+    sidebarRef.current !== null && window.getComputedStyle(sidebarRef.current).display === "none"
+  ), []);
   const mobileLayout = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout, () => false);
   const title = !allowed ? "Access notice" : DASHBOARD_LINKS.find((link) => link.href === pathname)?.label ?? "Workspace";
 
@@ -86,7 +92,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
       <a href="#dashboard-content" className="sr-only z-10 rounded-base border-2 border-border bg-secondary-background p-3 font-bold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <aside className="hidden w-56 shrink-0 border-r-2 border-border p-3 lg:block">
+      <aside ref={sidebarRef} className="hidden w-56 shrink-0 border-r-2 border-border p-3 lg:block">
         <div className="mb-6 flex items-start gap-2 px-1 pt-1">
           <span className="mt-1 inline-block size-5 shrink-0 border-2 border-border bg-main" aria-hidden="true" />
           <div className="min-w-0">

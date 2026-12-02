@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
+import { createMotionPreferenceStore } from "@/lib/data/design-kit-motion.mjs";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea,
 } from "@/components/shared-kit/controls";
 import {
   agentFrameDelay, agentPrompts, agentQuestionLimit, agentThreadReducer, createAgentThread, type AgentTurn,
 } from "@/lib/data/agent-demo";
+
+const motionPreference = createMotionPreferenceStore(typeof window === "undefined" ? undefined : window.matchMedia?.bind(window));
 
 const prompts = [
   { label: "Pickup queue", question: agentPrompts.orders },
@@ -103,6 +106,7 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
 }
 
 export function AgentPanel({ shopId }: { shopId: string }) {
+  const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
   const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
   const [expanded, setExpanded] = useState(false);
   const [question, setQuestion] = useState("");
@@ -115,9 +119,10 @@ export function AgentPanel({ shopId }: { shopId: string }) {
 
   useEffect(() => {
     if (!run) return;
-    const timer = window.setTimeout(() => dispatch({ type: "tick", id: run.turnId }), agentFrameDelay(run));
+    const staticText = reducedMotion !== false && run.frames[0]?.type === "text";
+    const timer = window.setTimeout(() => dispatch({ type: staticText ? "flush-text" : "tick", id: run.turnId }), staticText ? 0 : agentFrameDelay(run));
     return () => window.clearTimeout(timer);
-  }, [run]);
+  }, [run, reducedMotion]);
 
   useEffect(() => {
     if (pinned.current && log.current) log.current.scrollTop = thread.turns.length === 1 ? 0 : log.current.scrollHeight;
@@ -144,7 +149,7 @@ export function AgentPanel({ shopId }: { shopId: string }) {
           <span className="flex items-center gap-2"><ListChecks aria-hidden="true" /> Shop log</span>
           {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
         </Button>
-        <div id="shop-log-panel" className={`${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col max-xl:[@media(max-height:640px)]:max-h-[calc(90dvh-44px)] max-xl:[@media(max-height:640px)]:overflow-y-auto xl:flex xl:max-h-[calc(100dvh-32px)]`}>
+        <div id="shop-log-panel" className={`${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col max-xl:[@media(max-height:640px)]:max-h-[calc(90dvh-44px)] max-xl:[@media(max-height:640px)]:overflow-y-auto xl:flex xl:max-h-[calc(100dvh-32px)] xl:overflow-y-auto`}>
           <header className="shrink-0 border-b-2 border-border bg-background px-4 py-3 max-xl:[@media(max-height:640px)]:px-3 max-xl:[@media(max-height:640px)]:py-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="hidden items-center gap-2 font-display text-2xl font-extrabold xl:flex">
