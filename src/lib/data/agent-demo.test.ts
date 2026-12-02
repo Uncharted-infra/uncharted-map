@@ -60,6 +60,17 @@ test("shows each operation live and preserves a partial result when the forecast
   assert.deepEqual(turn.answer.analysis.dataUsed.map(({ source }) => source), ["Sample item sales · last 7 days"]);
 });
 
+test("answers historical sales questions first and never runs a forecast for them", () => {
+  const summary = current(finish(ask(createAgentThread(shopId), "How were last week's sales?")));
+  assert.match(summary.reply, /^The sample shows \$2,846 in sales across 214 orders over the last 7 days\./);
+  assert.deepEqual(summary.operations.map((step) => step.id), ["totals", "sales"]);
+  assert.equal(summary.answer.analysis.dataUsed[0].source, "Sample sales summary · last 7 days");
+
+  const best = current(finish(ask(createAgentThread(shopId), "What sold best last week?")));
+  assert.match(best.reply, /^In the last 7 days of sample sales, Brown butter chocolate chip led with 96 units sold\./);
+  assert.deepEqual(best.operations.map((step) => step.id), ["sales"]);
+});
+
 test("stopping keeps completed steps and cancels unfinished work", () => {
   let thread = ask(createAgentThread(shopId), agentPrompts.forecast);
   for (let count = 0; count < 3; count++) thread = advance(thread);

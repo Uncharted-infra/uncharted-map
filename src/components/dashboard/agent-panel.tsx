@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
 import {
-  Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea, ToolCallTrail,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea,
 } from "@/components/shared-kit/controls";
 import {
   agentFrameDelay, agentPrompts, agentQuestionLimit, agentThreadReducer, createAgentThread, type AgentTurn,
@@ -20,6 +20,22 @@ const outcomes: Partial<Record<AgentTurn["status"], string>> = {
   denied: "Denied · Nothing changed",
   stopped: "Stopped · Nothing changed",
 };
+
+function OperationList({ operations, live }: { operations: AgentTurn["operations"]; live?: boolean }) {
+  return (
+    <ol aria-label={live ? "Live tool activity" : "Completed tool activity"} className="grid divide-y divide-border border-y border-border">
+      {operations.map((step) => (
+        <li key={step.id} className="grid gap-1 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-sm">{step.label}</strong>
+            <StatusBadge tone={step.status === "running" ? "info" : step.status === "failed" ? "attention" : "muted"}>{step.status}</StatusBadge>
+          </div>
+          <p>{step.detail}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "approve" | "deny") => void }) {
   const running = turn.status === "running";
@@ -48,26 +64,24 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
           {running && <StatusBadge tone="info">{turn.reply ? "Writing reply" : "Working"}</StatusBadge>}
           {turn.status === "partial" && <StatusBadge tone="attention">Partial answer</StatusBadge>}
         </div>
-        {running && operations.length > 0 && (
-          <ol aria-label="Live tool activity" className="grid divide-y divide-border border-y border-border">
-            {operations.map((step) => (
-              <li key={step.id} className="grid gap-1 py-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-sm">{step.label}</strong>
-                  <StatusBadge tone={step.status === "running" ? "info" : step.status === "failed" ? "attention" : "muted"}>{step.status}</StatusBadge>
-                </div>
-                <p>{step.detail}</p>
-              </li>
-            ))}
-          </ol>
-        )}
+        {running && operations.length > 0 && <OperationList operations={operations} live />}
         {turn.reply && <p className="text-sm leading-relaxed">{turn.reply}</p>}
         {outcome && (
           <Alert title={outcome} tone="neutral">
             {turn.status === "approved" ? "No order was placed and no supplier was contacted." : "Completed checks remain in the activity trail."}
           </Alert>
         )}
-        {!running && operations.length > 0 && <ToolCallTrail calls={operations} />}
+        {!running && operations.length > 0 && (
+          <Accordion className="mt-2 border-t-2 border-border">
+            <AccordionItem className="rounded-none border-0 shadow-none">
+              <AccordionTrigger className="min-h-12 justify-start gap-3 border-0 bg-transparent px-0 py-2 text-sm font-bold text-foreground [&>svg]:ml-auto [&>svg]:size-4">
+                Activity trail
+                <span className="font-mono text-xs font-normal">{operations.length} {operations.length === 1 ? "operation" : "operations"}</span>
+              </AccordionTrigger>
+              <AccordionContent className="p-0"><OperationList operations={operations} /></AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        )}
       </div>
       {turn.status === "waiting" && turn.draft && (
         <Card size="sm" className="gap-3 bg-background">
@@ -106,7 +120,7 @@ export function AgentPanel({ shopId }: { shopId: string }) {
   }, [run]);
 
   useEffect(() => {
-    if (pinned.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (pinned.current && log.current) log.current.scrollTop = thread.turns.length === 1 ? 0 : log.current.scrollHeight;
   }, [thread.turns, expanded]);
 
   function ask(message: string) {
@@ -130,15 +144,15 @@ export function AgentPanel({ shopId }: { shopId: string }) {
           <span className="flex items-center gap-2"><ListChecks aria-hidden="true" /> Shop log</span>
           {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
         </Button>
-        <div id="shop-log-panel" className={`${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col xl:flex xl:max-h-[calc(100dvh-32px)]`}>
-          <header className="border-b-2 border-border bg-background px-4 py-3">
+        <div id="shop-log-panel" className={`${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col max-xl:[@media(max-height:640px)]:max-h-[calc(90dvh-44px)] max-xl:[@media(max-height:640px)]:overflow-y-auto xl:flex xl:max-h-[calc(100dvh-32px)]`}>
+          <header className="shrink-0 border-b-2 border-border bg-background px-4 py-3 max-xl:[@media(max-height:640px)]:px-3 max-xl:[@media(max-height:640px)]:py-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="hidden items-center gap-2 font-display text-2xl font-extrabold xl:flex">
                 <ListChecks className="size-5" aria-hidden="true" /> Shop log
               </h2>
               <StatusBadge tone="muted">Sample data</StatusBadge>
             </div>
-            <p className="mt-1 text-sm">Questions from your dashboard and texts.</p>
+            <p className="mt-1 text-sm max-xl:[@media(max-height:640px)]:sr-only">Questions from your dashboard and texts.</p>
           </header>
 
           <ol
@@ -147,7 +161,7 @@ export function AgentPanel({ shopId }: { shopId: string }) {
               const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
               pinned.current = scrollHeight - scrollTop - clientHeight < 24;
             }}
-            className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain p-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 xl:min-h-56"
+            className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain p-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 max-xl:[@media(max-height:640px)]:min-h-36 max-xl:[@media(max-height:640px)]:p-3 xl:min-h-56"
           >
             {thread.turns.map((turn) => (
               <Turn key={turn.id} turn={turn} onDecision={(type) => {
@@ -162,10 +176,10 @@ export function AgentPanel({ shopId }: { shopId: string }) {
                 : current ? outcomes[current.status] ?? current.reply : ""}
           </p>
 
-          <div className="grid gap-3 border-t-2 border-border bg-background p-4">
-            <div className="flex flex-wrap gap-2.5" aria-label="Suggested questions">
+          <div className="grid shrink-0 gap-3 border-t-2 border-border bg-background p-4 max-xl:[@media(max-height:640px)]:gap-2 max-xl:[@media(max-height:640px)]:p-3">
+            <div className="flex flex-wrap gap-2.5 max-xl:[@media(max-height:640px)]:gap-1.5" aria-label="Suggested questions">
               {prompts.map((prompt) => (
-                <Button key={prompt.label} type="button" variant="neutral" size="xs" disabled={running || waiting} onClick={() => ask(prompt.question)}>
+                <Button key={prompt.label} type="button" variant="neutral" size="xs" className="max-xl:[@media(max-height:640px)]:px-1 max-xl:[@media(max-height:640px)]:text-[11px]" disabled={running || waiting} onClick={() => ask(prompt.question)}>
                   {prompt.label}
                 </Button>
               ))}
@@ -174,9 +188,9 @@ export function AgentPanel({ shopId }: { shopId: string }) {
               <Textarea
                 label="Ask about your shop" placeholder="What should I bake more of next week?"
                 rows={1} maxLength={agentQuestionLimit} value={question} onChange={(event) => setQuestion(event.target.value)}
-                readOnly={running || waiting} className="min-h-12! resize-none!"
+                readOnly={running || waiting} className="min-h-12! resize-none! max-xl:[@media(max-height:640px)]:placeholder:text-xs"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 max-xl:[@media(max-height:640px)]:flex-nowrap max-xl:[@media(max-height:640px)]:[&_button]:shrink-0">
                 <p className="uc-help">{waiting ? "Review the draft to continue." : "Demo only · no live updates or texts sent."}</p>
                 {running
                   ? <Button type="button" variant="neutral" size="sm" onClick={() => dispatch({ type: "stop", id: current.id })}>Stop</Button>

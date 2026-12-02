@@ -58,6 +58,9 @@ function operation(id: string, label: string, detail: string, result: string): O
 
 function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraft: Draft | null) {
   const question = request.question.toLowerCase();
+  const forecast = /\b(weather|holidays?|forecast)\b/.test(question)
+    || (/\bbake\b/.test(question) && !/\b(last|previous|past) week\b/.test(question));
+  const bestSeller = /\b(what sold|best sellers?|top sellers?|sold (?:best|the most))\b/.test(question);
   let operations: Operation[] = [];
   let dataUsed: Source[] = [];
   let basis = "No shop records were opened.";
@@ -65,19 +68,33 @@ function makeRun(request: DemoAsk, id: string, generatedAt: string, approvedDraf
   let draft: Draft | undefined;
   let partial = false;
 
-  if (/\b(weather|holiday|forecast|bake|sold|sales|best seller)\b/.test(question)) {
-    const items = getOverviewFixture().topItems;
+  if (forecast || bestSeller || /\b(sold|sales|revenue)\b/.test(question)) {
+    const { stats, topItems: items } = getOverviewFixture();
     const best = items.reduce((leader, item) => item.units > leader.units ? item : leader);
-    partial = /\b(weather|holiday)\b/.test(question);
-    basis = "Last 7 days of sample item sales. No seasonality or future pickup commitments included.";
+    const bestResult = `${best.name} led with ${best.units} units sold.`;
+    basis = "Last 7 days of sample item sales.";
     dataUsed = [{ source: "Sample item sales · last 7 days", rows: items }];
-    operations = [
-      operation("sales", "Read item sales", "Checking the last 7 days of sample sales.", `Read ${items.length} item totals. ${best.name} led with ${best.units} units.`),
-      operation("forecast", "Run bake forecast", "Using the last 7 days as a flat baseline.", partial ? "Weather and holiday data are not in this sample. No adjusted forecast was produced." : `Baseline for next week: ${best.units} units of ${best.name.toLowerCase()}. No production plan was changed.`),
-    ];
-    answer = partial
-      ? `${best.name} led last week with ${best.units} sold. I can’t adjust the bake for weather or holidays from these records.`
-      : `Start with ${best.units} ${best.name.toLowerCase()} cookies next week if demand stays flat. That’s what sold in the last 7 days, not a production target. Check pickup commitments before setting the bake.`;
+    operations = [operation("sales", "Read item sales", "Checking the last 7 days of sample sales.", `Read ${items.length} item totals. ${bestResult}`)];
+    if (forecast) {
+      partial = /\b(weather|holidays?)\b/.test(question);
+      basis += " No seasonality or future pickup commitments included.";
+      operations.push(operation("forecast", "Run bake forecast", "Using the last 7 days as a flat baseline.", partial ? "Weather and holiday data are not in this sample. No adjusted forecast was produced." : `Baseline for next week: ${best.units} units of ${best.name.toLowerCase()}. No production plan was changed.`));
+      answer = partial
+        ? `${best.name} led last week with ${best.units} sold. I can’t adjust the bake for weather or holidays from these records.`
+        : `Start with ${best.units} ${best.name.toLowerCase()} cookies next week if demand stays flat. That’s what sold in the last 7 days, not a production target. Check pickup commitments before setting the bake.`;
+    } else {
+      const totals = stats.filter((stat) => stat.label === "Revenue this week" || stat.label === "Orders");
+      const revenue = totals.find((stat) => stat.label === "Revenue this week");
+      const orders = totals.find((stat) => stat.label === "Orders");
+      answer = `In the last 7 days of sample sales, ${bestResult}`;
+      if (!bestSeller && revenue && orders) {
+        const summary = `The sample shows ${revenue.value} in sales across ${orders.value} orders over the last 7 days.`;
+        answer = `${summary} ${bestResult}`;
+        basis = "Last 7 days in the sample sales summary and item totals.";
+        dataUsed.unshift({ source: "Sample sales summary · last 7 days", rows: totals });
+        operations.unshift(operation("totals", "Read sales totals", "Checking the sample overview for sales and order totals.", summary));
+      }
+    }
   } else if (/\b(pistachio|reorder|stock|inventory)\b/.test(question)) {
     const item = getInventoryDemo().items[0];
     const quantity = `${item.perWeek} ${item.unit}`;
