@@ -111,11 +111,14 @@ const AgentThreadContext = createContext<{
   pickupOrders: DashboardOrder[];
   thread: ReturnType<typeof createAgentThread>;
   dispatch: Dispatch<Parameters<typeof agentThreadReducer>[1]>;
+  question: string;
+  setQuestion: (question: string) => void;
 } | null>(null);
 
 export function AgentThreadProvider({ shopId, pickupOrders, children }: { shopId: string; pickupOrders: DashboardOrder[]; children: ReactNode }) {
   const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
   const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
+  const [question, setQuestion] = useState("");
   const run = thread.run;
 
   useEffect(() => {
@@ -125,17 +128,16 @@ export function AgentThreadProvider({ shopId, pickupOrders, children }: { shopId
     return () => window.clearTimeout(timer);
   }, [run, reducedMotion]);
 
-  return <AgentThreadContext.Provider value={{ shopId, pickupOrders, thread, dispatch }}>{children}</AgentThreadContext.Provider>;
+  return <AgentThreadContext.Provider value={{ shopId, pickupOrders, thread, dispatch, question, setQuestion }}>{children}</AgentThreadContext.Provider>;
 }
 
 export function AgentPanel({ presentation = "panel" }: { presentation?: "page" | "panel" }) {
   const context = useContext(AgentThreadContext);
   if (!context) throw new Error("Shop log requires the agent thread provider");
-  const { shopId, pickupOrders, thread, dispatch } = context;
+  const { shopId, pickupOrders, thread, dispatch, question, setQuestion } = context;
   const page = presentation === "page";
   const Container = page ? "section" : "aside";
   const [expanded, setExpanded] = useState(false);
-  const [question, setQuestion] = useState("");
   const log = useRef<HTMLOListElement>(null);
   const pinned = useRef(true);
   const current = thread.turns.at(-1);
