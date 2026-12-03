@@ -12,7 +12,7 @@ for ((attempt = 0; attempt < 100; attempt++)); do
   sleep 0.2
 done
 
-for file in "$root/tests/bootstrap.sql" "$root"/migrations/*.sql "$root/tests/pilot_isolation.sql"; do
+for file in "$root/tests/bootstrap.sql" "$root"/migrations/*.sql "$root"/tests/*_isolation.sql; do
   echo "Running ${file#"$root/"}"
   docker exec -i "$container" psql --no-psqlrc --quiet -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
