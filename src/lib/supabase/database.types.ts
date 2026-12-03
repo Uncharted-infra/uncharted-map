@@ -267,6 +267,10 @@ export type Database = {
     }
     Functions: {
       get_pilot_storefront: { Args: { p_slug: string }; Returns: Json }
+      provision_google_owner: {
+        Args: { p_email: string; p_lead_id: string; p_shop_id: string; p_user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

@@ -4,7 +4,7 @@ import { buildAuthCookieOptions, isSecureRequest, sanitizeNextPath } from "@/lib
 import type { Database } from "@/lib/supabase/database.types";
 import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+const PUBLIC_PATHS = ["/", "/login", "/pending", "/signup"];
 
 export function isPublicLeadSubmission(pathname: string, method: string): boolean {
   return pathname === "/api/leads" && (method === "POST" || method === "OPTIONS");
