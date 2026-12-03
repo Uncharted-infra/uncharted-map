@@ -25,11 +25,10 @@ const lines = [
 
 function setup({
   signedIn = true, aal2 = true, availableMenu = menu, orderLines = lines, weather = true,
-  modelStatus = 200, sentences = ["Brown Butter Pecan is projected to lead June with about 25 units."],
-  menuItemId,
+  modelStatus = 200, sentences, menuItemId, reason = menuItemId === null ? null : "available_menu",
 }: {
   signedIn?: boolean; aal2?: boolean; availableMenu?: typeof menu; orderLines?: typeof lines;
-  weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null;
+  weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null; reason?: string | null;
 } = {}) {
   const requests: URL[] = [];
   const modelInputs: { question: string; analysis: unknown }[] = [];
@@ -95,8 +94,11 @@ function setup({
       assert.equal(new Headers(init?.headers).get("x-goog-api-key"), "mock-gemini-key");
       const body = JSON.parse(String(init?.body));
       modelInputs.push(JSON.parse(body.contents[0].parts[0].text));
+      const output = menuItemId === undefined
+        ? { sentences: sentences ?? ["Brown Butter Pecan is projected to lead June with about 25 units."] }
+        : { menuItemId, reason, sentences };
       return Response.json({
-        candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ sentences, menuItemId }) }] } }],
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(output) }] } }],
       }, { status: modelStatus });
     },
   });
@@ -145,11 +147,12 @@ test("an owner gets a monthly chart and auditable forecast from pilot order-line
 });
 
 test("thin history yields a low-confidence suggestion without projected units", async () => {
-  const { post, modelInputs } = setup({ orderLines: lines.slice(0, 2), menuItemId: pecanId, sentences: ["Try featuring Brown Butter Pecan on a sunny day."] });
+  const { post, modelInputs } = setup({ orderLines: lines.slice(0, 2), menuItemId: pecanId, reason: "recent_orders" });
   const response = await post();
   assert.equal(response.status, 200);
   const result = harnessResponseSchema.parse(await response.json());
   assert.equal(result.ok, true);
+  assert.match(result.answer, /It has sold in recent completed orders/);
   assert.match(result.answer, /isn't enough shop history to estimate units/);
   assert.match(result.analysis.basis, /menu.*season.*weather/);
   assert.equal(result.analysis.confidence, "low");
@@ -159,6 +162,7 @@ test("thin history yields a low-confidence suggestion without projected units", 
   assert.equal(result.shoppingList, null);
   assert.equal(result.smsText, null);
   await expectError(await setup({ orderLines: [], menuItemId: pecanId, sentences: ["Make twenty scoops."] }).post(), "INTERNAL");
+  await expectError(await setup({ orderLines: [], menuItemId: pecanId, reason: "recent_orders" }).post(), "INTERNAL");
 });
 
 test("thin history permits quantities in full menu names but not invented counts", async () => {
@@ -169,11 +173,11 @@ test("thin history permits quantities in full menu names but not invented counts
     { id: id(77), name: "Brownies" },
   ];
   for (const item of availableMenu.slice(0, 3)) {
-    const response = await setup({ availableMenu, orderLines: [], menuItemId: item.id, sentences: [] }).post();
+    const response = await setup({ availableMenu, orderLines: [], menuItemId: item.id }).post();
     assert.equal(response.status, 200);
     const result = harnessResponseSchema.parse(await response.json());
     assert.equal(result.ok, true);
-    assert.equal(result.answer, "Consider featuring “" + item.name + "”. There isn't enough shop history to estimate units.");
+    assert.equal(result.answer, "Consider featuring “" + item.name + "”. It's on your available menu. There isn't enough shop history to estimate units.");
   }
 
   for (const claim of [
@@ -186,8 +190,16 @@ test("thin history permits quantities in full menu names but not invented counts
       availableMenu, orderLines: [], menuItemId: id(77), sentences: [claim],
     }).post(), "INTERNAL");
   }
-  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: id(99), sentences: [] }).post(), "INTERNAL");
-  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: null, sentences: [] }).post(), "NOT_ENOUGH_DATA");
+  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: id(99) }).post(), "INTERNAL");
+  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: null }).post(), "NOT_ENOUGH_DATA");
+});
+
+test("thin history rejects Gemini prose recommending a different item than the selected ID", async () => {
+  await expectError(await setup({
+    orderLines: [],
+    menuItemId: pecanId,
+    sentences: ["Try featuring Peach Cobbler on a sunny day."],
+  }).post(), "INTERNAL");
 });
 
 test("missing inputs or an unsupported question return NOT_ENOUGH_DATA", async () => {
