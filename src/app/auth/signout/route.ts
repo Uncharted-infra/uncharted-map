@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   formatClearedCookieHeader,
+  getRequestOrigin,
   isSameOriginRequest,
   isSecureRequest,
   isSupabaseAuthCookieName,
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     await supabase.auth.signOut({ scope: "global" });
   }
 
-  const { origin } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const response = NextResponse.redirect(new URL("/login", origin), {
     status: 303,
     headers: { "Cache-Control": "no-store" },

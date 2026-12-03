@@ -26,6 +26,22 @@ export const authEmailSchema = z
     );
   }, "Enter a valid email address.");
 
+export function getRequestOrigin(request: { url: string; headers: Pick<Headers, "get"> }): string {
+  const parsedUrl = new URL(request.url);
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const proto = forwardedProto === "https" || forwardedProto === "http" ? `${forwardedProto}:` : parsedUrl.protocol;
+  const rawHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const host = rawHost?.split(",")[0]?.trim();
+  if (host) {
+    try {
+      return new URL(`${proto}//${host}`).origin;
+    } catch {
+      // Fall back to parsedUrl.origin
+    }
+  }
+  return parsedUrl.origin;
+}
+
 /**
  * Rejects cross-site browser requests (login/sign-out CSRF).
  */
@@ -38,37 +54,21 @@ export function isSameOriginRequest(
     return false;
   }
 
-  const allowedOrigins = new Set<string>();
-  let fallbackProto = "https:";
+  let expectedOrigin: string;
   try {
-    const parsedUrl = new URL(request.url);
-    allowedOrigins.add(parsedUrl.origin);
-    fallbackProto = parsedUrl.protocol;
+    expectedOrigin = getRequestOrigin(request);
   } catch {
     return false;
   }
 
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
-  const effectiveProto = forwardedProto === "https" || forwardedProto === "http" ? `${forwardedProto}:` : fallbackProto;
-
-  for (const rawHost of [request.headers.get("x-forwarded-host"), request.headers.get("host")]) {
-    const host = rawHost?.split(",")[0]?.trim();
-    if (!host) continue;
-    try {
-      allowedOrigins.add(new URL(`${effectiveProto}//${host}`).origin);
-    } catch {
-      // Ignore malformed host headers.
-    }
-  }
-
   const originHeader = request.headers.get("origin")?.trim();
   if (originHeader) {
-    if (!allowedOrigins.has(originHeader)) return false;
+    if (originHeader !== expectedOrigin) return false;
   } else {
     const refererHeader = request.headers.get("referer")?.trim();
     if (refererHeader) {
       try {
-        if (!allowedOrigins.has(new URL(refererHeader).origin)) return false;
+        if (new URL(refererHeader).origin !== expectedOrigin) return false;
       } catch {
         return false;
       }

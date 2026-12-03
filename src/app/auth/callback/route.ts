@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
+import { getRequestOrigin, isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const next = sanitizeNextPath(searchParams.get("next"), "/dashboard");
 
   if (!hasSupabaseEnv()) {

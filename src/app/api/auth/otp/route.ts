@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authOtpRateLimiter, extractClientIp } from "@/lib/auth/rate-limit";
 import {
   authEmailSchema,
+  getRequestOrigin,
   isSameOriginRequest,
   isSecureRequest,
   sanitizeNextPath,
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { origin } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
   const supabase = await createClient({ secure: isSecureRequest(request) });
 

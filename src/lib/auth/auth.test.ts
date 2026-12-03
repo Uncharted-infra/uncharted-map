@@ -12,6 +12,7 @@ import {
   buildAuthCookieOptions,
   clearAuthCookieOptions,
   formatClearedCookieHeader,
+  getRequestOrigin,
   isSameOriginRequest,
   isSecureRequest,
   isSupabaseAuthCookieName,
@@ -269,21 +270,30 @@ test("isSameOriginRequest blocks cross-site auth submissions and formatClearedCo
     false,
   );
 
-  // Network / forwarded host matching browser origin is allowed
+  // Network / forwarded host matching browser origin is allowed and resolved consistently
+  const networkReq = {
+    url: "http://localhost:3001/api/auth/otp",
+    headers: new Headers({
+      host: "192.168.1.42:3001",
+      origin: "http://192.168.1.42:3001",
+      "sec-fetch-site": "same-origin",
+      "content-type": "application/json",
+    }),
+  };
+  assert.equal(getRequestOrigin(networkReq), "http://192.168.1.42:3001");
+  assert.equal(isSameOriginRequest(networkReq, { requireJsonContentType: true }), true);
+
+  // Reverse proxy forwarded proto + host is used for outward-facing origin
   assert.equal(
-    isSameOriginRequest(
-      {
-        url: "http://localhost:3001/api/auth/otp",
-        headers: new Headers({
-          host: "192.168.1.42:3001",
-          origin: "http://192.168.1.42:3001",
-          "sec-fetch-site": "same-origin",
-          "content-type": "application/json",
-        }),
-      },
-      { requireJsonContentType: true },
-    ),
-    true,
+    getRequestOrigin({
+      url: "http://127.0.0.1:3001/auth/signout",
+      headers: new Headers({
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "map.uncharted.sh",
+        host: "127.0.0.1:3001",
+      }),
+    }),
+    "https://map.uncharted.sh",
   );
 
   // Domain-scoped and host-only cleared cookie headers can both be emitted without collision
