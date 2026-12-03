@@ -22,11 +22,12 @@ export default async function SettingsPage({
   let defaultAddress = shop.address;
   if (!defaultAddress) {
     const supabase = await createClient();
-    const { data: row } = await supabase
+    const { data: row, error: locationError } = await supabase
       .from("shops")
       .select("pickup_location")
       .eq("id", shop.id)
       .maybeSingle();
+    if (locationError) throw locationError;
     if (row?.pickup_location) {
       defaultAddress = row.pickup_location;
     }
