@@ -1,63 +1,25 @@
 "use client";
 
-import { createContext, useContext, useEffect, useReducer, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode } from "react";
+import Link from "next/link";
+import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
-import { createMotionPreferenceStore } from "@/lib/data/design-kit-motion.mjs";
-import type { DashboardOrder } from "@/lib/data/dashboard-orders";
+import { Alert, Button, Card, CardContent, EmptyState, StatusBadge, Textarea } from "@/components/shared-kit/controls";
+import { AgentEvidence, AnswerChart } from "@/components/dashboard/agent-evidence";
 import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, Button, Card, CardContent, CardHeader, StatusBadge, Textarea,
-} from "@/components/shared-kit/controls";
-import {
-  agentFrameDelay, agentPrompts, agentQuestionLimit, agentThreadReducer, createAgentThread, type AgentTurn,
-} from "@/lib/data/agent-demo";
+  agentErrors, agentPrompts, agentQuestionLimit, agentThreadReducer, createAgentThread, requestShopAnswer,
+  type AgentThread, type AgentTurn,
+} from "@/lib/data/agent-thread";
 
-const motionPreference = createMotionPreferenceStore(typeof window === "undefined" ? undefined : window.matchMedia?.bind(window));
-
-const prompts = [
-  { label: "Pickup queue", question: agentPrompts.orders },
-  { label: "Bake forecast", question: agentPrompts.forecast },
-  { label: "Draft reorder", question: agentPrompts.draft },
-];
-
-const outcomes: Partial<Record<AgentTurn["status"], string>> = {
-  approved: "Approved · Draft saved in this log",
-  denied: "Denied · Nothing changed",
-  stopped: "Stopped · Nothing changed",
-};
-
-function OperationList({ operations, live }: { operations: AgentTurn["operations"]; live?: boolean }) {
-  return (
-    <ol aria-label={live ? "Live tool activity" : "Completed tool activity"} className="grid divide-y divide-border border-y border-border">
-      {operations.map((step) => (
-        <li key={step.id} className="grid gap-1 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="text-sm">{step.label}</strong>
-            <StatusBadge tone={step.status === "running" ? "info" : step.status === "failed" ? "attention" : "muted"}>{step.status}</StatusBadge>
-          </div>
-          <p>{step.detail}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "approve" | "deny") => void }) {
+function Turn({ turn, onRetry, disabled }: { turn: AgentTurn; onRetry: () => void; disabled: boolean }) {
   const running = turn.status === "running";
-  const source = turn.request.channel === "sms" ? "Text message" : "Dashboard";
-  const outcome = outcomes[turn.status];
-  const operations = turn.operations.map((step) => ({
-    ...step,
-    detail: step.status === "succeeded" || step.status === "failed" || step.id === "decision"
-      ? step.result
-      : step.status === "canceled" ? "Stopped before this step finished. No changes made." : step.detail,
-  }));
+  const failure = turn.error && agentErrors[turn.error.code];
   return (
-    <li className="grid gap-3">
+    <li className="grid min-w-0 gap-3">
       <Card size="sm" className="gap-2 bg-background py-3 shadow-none">
         <CardContent className="grid gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <p className="font-mono text-xs font-bold uppercase tracking-wider">Owner</p>
-            <StatusBadge tone={source === "Text message" ? "info" : "neutral"}>{source}</StatusBadge>
+            <StatusBadge tone="neutral">Dashboard</StatusBadge>
           </div>
           <p className="text-sm font-semibold [overflow-wrap:anywhere]">{turn.request.question}</p>
         </CardContent>
@@ -65,73 +27,96 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
       <div className="grid min-w-0 gap-2 px-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-xs font-bold uppercase tracking-wider">Uncharted</p>
-          {running && <StatusBadge tone="info">{turn.reply ? "Writing reply" : "Working"}</StatusBadge>}
-          {turn.status === "partial" && <StatusBadge tone="attention">Partial answer</StatusBadge>}
+          <StatusBadge tone={running ? "info" : failure ? "attention" : "muted"}>
+            {running ? "Working" : failure ? "Unavailable" : turn.status === "stopped" ? "Stopped" : "Answer received"}
+          </StatusBadge>
         </div>
-        {running && operations.length > 0 && <OperationList operations={operations} live />}
-        {turn.reply && <p className="text-sm leading-relaxed">{turn.reply}</p>}
-        {outcome && (
-          <Alert title={outcome} tone="neutral">
-            {turn.status === "approved" ? "No order was placed and no supplier was contacted." : "Completed checks remain in the activity trail."}
-          </Alert>
-        )}
-        {!running && operations.length > 0 && (
-          <Accordion className="mt-2 border-t-2 border-border">
-            <AccordionItem className="rounded-none border-0 shadow-none">
-              <AccordionTrigger className="min-h-12 justify-start gap-3 border-0 bg-transparent px-0 py-2 text-sm font-bold text-foreground [&>svg]:ml-auto [&>svg]:size-4">
-                Activity trail
-                <span className="font-mono text-xs font-normal">{operations.length} {operations.length === 1 ? "operation" : "operations"}</span>
-              </AccordionTrigger>
-              <AccordionContent className="p-0"><OperationList operations={operations} /></AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        )}
+        {running && <div className="grid gap-1 border-y border-border py-3 text-sm" aria-busy="true"><strong>Request sent · waiting for your answer</strong><p>The service checks your shop access and available records before replying.</p></div>}
+        {turn.answer && <>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{turn.answer.answer}</p>
+          <div className="grid gap-2 border-l-2 border-border pl-3">
+            <p className="text-sm leading-relaxed [overflow-wrap:anywhere]">{turn.answer.analysis.basis}</p>
+            <div><StatusBadge tone={turn.answer.analysis.confidence === "low" ? "attention" : "muted"}>{turn.answer.analysis.confidence} confidence</StatusBadge></div>
+          </div>
+          {turn.answer.analysis.chart && <AnswerChart chart={turn.answer.analysis.chart} />}
+          <AgentEvidence answer={turn.answer} />
+        </>}
+        {failure && <Alert title={failure.title} tone="attention">
+          <p>{failure.detail}</p>
+          {turn.error?.code === "UNAUTHENTICATED" && <Link href="/login?next=%2Fdashboard" className="mt-2 inline-flex min-h-11 items-center font-bold underline">Sign in</Link>}
+          {failure.retry && <Button type="button" variant="neutral" size="sm" className="mt-3" disabled={disabled} onClick={onRetry}>Try again</Button>}
+        </Alert>}
+        {turn.status === "stopped" && <Alert title="Stopped waiting" tone="neutral">The request was canceled in this browser. No answer was added and no shop records were changed.</Alert>}
       </div>
-      {turn.status === "waiting" && turn.draft && (
-        <Card size="sm" className="gap-3 bg-background">
-          <CardHeader>
-            <StatusBadge tone="attention">Needs your approval</StatusBadge>
-            <h3 className="mt-1 font-display font-extrabold">{turn.draft.title}</h3>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <p>{turn.draft.detail}</p>
-            <div className="flex flex-wrap gap-3">
-              <Button type="button" onClick={() => onDecision("approve")}>Approve draft</Button>
-              <Button type="button" variant="neutral" onClick={() => onDecision("deny")}>Deny</Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </li>
   );
 }
 
 const AgentThreadContext = createContext<{
-  shopId: string;
-  pickupOrders: DashboardOrder[];
-  thread: ReturnType<typeof createAgentThread>;
-  dispatch: Dispatch<Parameters<typeof agentThreadReducer>[1]>;
+  thread: AgentThread;
+  ask: (question: string) => boolean;
+  stop: () => void;
+  retrySeconds: number;
 } | null>(null);
 
-export function AgentThreadProvider({ shopId, pickupOrders, children }: { shopId: string; pickupOrders: DashboardOrder[]; children: ReactNode }) {
-  const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
-  const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
-  const run = thread.run;
+export function AgentThreadProvider({ shopId, children }: { shopId: string; children: ReactNode }) {
+  const [thread, dispatch] = useReducer(agentThreadReducer, undefined, createAgentThread);
+  const active = useRef<{ id: string; controller: AbortController } | null>(null);
+  const retryAt = useRef(0);
+  const [retrySeconds, setRetrySeconds] = useState(0);
 
+  useEffect(() => () => { active.current?.controller.abort(); active.current = null; }, []);
   useEffect(() => {
-    if (!run) return;
-    const staticText = reducedMotion !== false && run.frames[0]?.type === "text";
-    const timer = window.setTimeout(() => dispatch({ type: staticText ? "flush-text" : "tick", id: run.turnId }), staticText ? 0 : agentFrameDelay(run));
+    if (!retrySeconds) return;
+    const timer = window.setTimeout(() => setRetrySeconds(Math.max(0, Math.ceil((retryAt.current - Date.now()) / 1000))), 1000);
     return () => window.clearTimeout(timer);
-  }, [run, reducedMotion]);
+  }, [retrySeconds]);
 
-  return <AgentThreadContext.Provider value={{ shopId, pickupOrders, thread, dispatch }}>{children}</AgentThreadContext.Provider>;
+  function ask(message: string) {
+    const question = message.trim();
+    if (active.current || Date.now() < retryAt.current || !question || question.length > agentQuestionLimit) return false;
+    const id = crypto.randomUUID();
+    const controller = new AbortController();
+    active.current = { id, controller };
+    const request = { shopId, question, channel: "web" as const };
+    dispatch({ type: "ask", id, request });
+    const timeout = window.setTimeout(() => {
+      if (active.current?.id !== id) return;
+      active.current = null;
+      controller.abort();
+      dispatch({ type: "result", id, result: { ok: false, error: { code: "TIMEOUT" } } });
+    }, 45_000);
+    void requestShopAnswer(request, { signal: controller.signal }).then((result) => {
+      if (active.current?.id !== id) return;
+      if (!result.ok && result.error.retryAt) {
+        retryAt.current = result.error.retryAt;
+        setRetrySeconds(Math.max(0, Math.ceil((retryAt.current - Date.now()) / 1000)));
+      }
+      dispatch({ type: "result", id, result });
+    }).catch(() => {
+      if (active.current?.id === id) dispatch({ type: "result", id, result: { ok: false, error: { code: "NETWORK" } } });
+    }).finally(() => {
+      window.clearTimeout(timeout);
+      if (active.current?.id === id) active.current = null;
+    });
+    return true;
+  }
+
+  function stop() {
+    const request = active.current;
+    if (!request) return;
+    active.current = null;
+    request.controller.abort();
+    dispatch({ type: "stop", id: request.id });
+  }
+
+  return <AgentThreadContext.Provider value={{ thread, ask, stop, retrySeconds }}>{children}</AgentThreadContext.Provider>;
 }
 
 export function AgentPanel({ presentation = "panel" }: { presentation?: "page" | "panel" }) {
   const context = useContext(AgentThreadContext);
   if (!context) throw new Error("Shop log requires the agent thread provider");
-  const { shopId, pickupOrders, thread, dispatch } = context;
+  const { thread, ask: send, stop, retrySeconds } = context;
   const page = presentation === "page";
   const Container = page ? "section" : "aside";
   const [expanded, setExpanded] = useState(false);
@@ -140,19 +125,14 @@ export function AgentPanel({ presentation = "panel" }: { presentation?: "page" |
   const pinned = useRef(true);
   const current = thread.turns.at(-1);
   const running = current?.status === "running";
-  const waiting = current?.status === "waiting";
+  const disabled = running || retrySeconds > 0;
   useEffect(() => {
     if (pinned.current && log.current) log.current.scrollTop = thread.turns.length === 1 ? 0 : log.current.scrollHeight;
   }, [thread.turns, expanded]);
 
   function ask(message: string) {
-    const trimmed = message.trim();
-    if (running || waiting || !trimmed || trimmed.length > agentQuestionLimit) return;
+    if (!send(message)) return;
     pinned.current = true;
-    dispatch({
-      type: "ask", id: crypto.randomUUID(), time: new Date().toISOString(), pickupOrders,
-      request: { shopId, question: trimmed, channel: "web" },
-    });
     setQuestion("");
   }
 
@@ -172,9 +152,9 @@ export function AgentPanel({ presentation = "panel" }: { presentation?: "page" |
               <h2 className={`${page ? "flex" : "hidden xl:flex"} items-center gap-2 font-display text-2xl font-extrabold`}>
                 <ListChecks className="size-5" aria-hidden="true" /> {page ? "Your shop conversation" : "Shop log"}
               </h2>
-              <StatusBadge tone="muted">Sample data</StatusBadge>
+              <StatusBadge tone="neutral">Shop answers</StatusBadge>
             </div>
-            <p className={`mt-1 text-sm ${page ? "" : "max-xl:[@media(max-height:640px)]:sr-only"}`}>Questions from your dashboard and texts.</p>
+            <p className={`mt-1 text-sm ${page ? "" : "max-xl:[@media(max-height:640px)]:sr-only"}`}>Ask about sales and what to bake, with the records behind each answer.</p>
           </header>
 
           <ol
@@ -185,38 +165,33 @@ export function AgentPanel({ presentation = "panel" }: { presentation?: "page" |
             }}
             className={`grid gap-5 overflow-y-auto overscroll-contain p-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 ${page ? "min-h-56 max-h-[max(16rem,calc(100dvh-32rem))]" : "min-h-0 max-xl:[@media(max-height:640px)]:min-h-36 max-xl:[@media(max-height:640px)]:p-3 xl:min-h-56"}`}
           >
-            {thread.turns.map((turn) => (
-              <Turn key={turn.id} turn={turn} onDecision={(type) => {
-                pinned.current = true;
-                dispatch({ type, id: turn.id });
-              }} />
-            ))}
+            {!thread.turns.length && <li><EmptyState title="What would you like to know?">Ask about your best sellers or next bake. Answers use your signed-in shop’s available records, not the sample workspace. No orders or messages are sent.</EmptyState></li>}
+            {thread.turns.map((turn) => <Turn key={turn.id} turn={turn} disabled={disabled} onRetry={() => ask(turn.request.question)} />)}
           </ol>
           <p className="sr-only" role="status">
-            {running ? current.operations.find((step) => step.status === "running")?.label ?? "Working on your question"
-              : waiting ? "Draft needs your approval"
-                : current ? outcomes[current.status] ?? current.reply : ""}
+            {running ? "Request sent. Waiting for your shop answer."
+              : current?.error ? agentErrors[current.error.code].title
+                : current?.status === "stopped" ? "Stopped waiting for this answer."
+                  : current?.answer ? "Answer received. Evidence is available in the activity trail." : ""}
           </p>
 
           <div className="grid shrink-0 gap-3 border-t-2 border-border bg-background p-4 max-xl:[@media(max-height:640px)]:gap-2 max-xl:[@media(max-height:640px)]:p-3">
             <div className="flex flex-wrap gap-2.5 max-xl:[@media(max-height:640px)]:gap-1.5" aria-label="Suggested questions">
-              {prompts.map((prompt) => (
-                <Button key={prompt.label} type="button" variant="neutral" size="xs" className="max-xl:[@media(max-height:640px)]:px-1 max-xl:[@media(max-height:640px)]:text-[11px]" disabled={running || waiting} onClick={() => ask(prompt.question)}>
-                  {prompt.label}
-                </Button>
+              {agentPrompts.map((prompt) => (
+                <Button key={prompt.label} type="button" variant="neutral" size="xs" disabled={disabled} onClick={() => ask(prompt.question)}>{prompt.label}</Button>
               ))}
             </div>
             <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
               <Textarea
                 label="Ask about your shop" placeholder="What should I bake more of next week?"
                 rows={1} maxLength={agentQuestionLimit} value={question} onChange={(event) => setQuestion(event.target.value)}
-                readOnly={running || waiting} className="min-h-12! resize-none! max-xl:[@media(max-height:640px)]:placeholder:text-xs"
+                readOnly={running} className="min-h-12! resize-none! max-xl:[@media(max-height:640px)]:placeholder:text-xs"
               />
               <div className="flex flex-wrap items-center justify-between gap-2 max-xl:[@media(max-height:640px)]:flex-nowrap max-xl:[@media(max-height:640px)]:[&_button]:shrink-0">
-                <p className="uc-help">{waiting ? "Review the draft to continue." : "Demo only · no live updates or texts sent."}</p>
+                <p className="uc-help">{retrySeconds > 0 ? `Try again in ${retrySeconds}s.` : "Read-only answers · nothing changed or sent."}</p>
                 {running
-                  ? <Button type="button" variant="neutral" size="sm" onClick={() => dispatch({ type: "stop", id: current.id })}>Stop</Button>
-                  : <Button type="submit" size="sm" disabled={waiting || !question.trim()}><ArrowUp aria-hidden="true" /> Send</Button>}
+                  ? <Button type="button" variant="neutral" size="sm" onClick={stop}>Stop</Button>
+                  : <Button type="submit" size="sm" disabled={disabled || !question.trim()}><ArrowUp aria-hidden="true" /> Send</Button>}
               </div>
             </form>
           </div>
