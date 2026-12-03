@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test, type TestContext } from "node:test";
 import { publicEnv } from "./public";
 import { appEnv, serverEnv, serverSecretNames } from "./server";
@@ -19,6 +20,17 @@ test("missing environment uses development and does not require secrets", (t) =>
   assert.equal(appEnv(), "development");
   assert.equal(serverEnv().STRIPE_SECRET_KEY, undefined);
   assert.ok(Object.keys(publicEnv).every((name) => name.startsWith("NEXT_PUBLIC_")));
+});
+
+test("missing production origin variables default to the public Uncharted domains", () => {
+  const result = execFileSync(process.execPath, [
+    "--import", "tsx", "-e",
+    'const { mapOrigin, siteOrigin } = require("./src/lib/supabase/env.ts"); console.log(mapOrigin(), siteOrigin());',
+  ], {
+    encoding: "utf8",
+    env: { ...process.env, NODE_ENV: "production", NEXT_PUBLIC_MAP_ORIGIN: "", NEXT_PUBLIC_SITE_ORIGIN: "" },
+  });
+  assert.equal(result.trim(), "https://map.uncharted.sh https://uncharted.sh");
 });
 
 for (const name of ["GEMINI_API_KEY", "LLM_API_KEY"] as const) {

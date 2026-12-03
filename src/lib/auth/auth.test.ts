@@ -12,6 +12,7 @@ import {
   buildAuthCookieOptions,
   clearAuthCookieOptions,
   formatClearedCookieHeader,
+  getAuthCallbackUrl,
   getRequestOrigin,
   isSameOriginRequest,
   isSecureRequest,
@@ -29,6 +30,25 @@ const SAMPLE_SHOP: PilotShop = {
   published: false,
   paused: false,
 };
+
+test("signup magic links match the exact callback URL on the public request origin", () => {
+  const request = {
+    url: "http://localhost:3001/api/auth/otp",
+    headers: new Headers({
+      "x-forwarded-proto": "https",
+      "x-forwarded-host": "map.uncharted.sh",
+    }),
+  };
+  const callback = "https://map.uncharted.sh/auth/callback";
+  for (const next of [undefined, "/dashboard", "//unrelated.example"]) {
+    assert.equal(getAuthCallbackUrl(request, next), callback);
+  }
+  assert.equal(
+    getAuthCallbackUrl(request, "/pilot?tab=orders#queue"),
+    `${callback}?next=%2Fpilot%3Ftab%3Dorders%23queue`,
+  );
+  assert.equal(getAuthCallbackUrl({ ...request, headers: new Headers() }), "http://localhost:3001/auth/callback");
+});
 
 test("sanitizeNextPath allows same-origin relative paths and blocks open redirects", () => {
   assert.equal(sanitizeNextPath("/dashboard"), "/dashboard");

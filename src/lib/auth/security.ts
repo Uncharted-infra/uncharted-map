@@ -42,6 +42,16 @@ export function getRequestOrigin(request: { url: string; headers: Pick<Headers, 
   return parsedUrl.origin;
 }
 
+export function getAuthCallbackUrl(
+  request: { url: string; headers: Pick<Headers, "get"> },
+  next?: string,
+): string {
+  const callback = new URL("/auth/callback", getRequestOrigin(request));
+  const safeNext = sanitizeNextPath(next);
+  if (safeNext !== "/dashboard") callback.searchParams.set("next", safeNext);
+  return callback.toString();
+}
+
 /**
  * Rejects cross-site browser requests (login/sign-out CSRF).
  */

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-
-const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
+import { siteOrigin } from "@/lib/supabase/env";
 
 export default function Home() {
   return (
@@ -23,7 +22,7 @@ export default function Home() {
           Sign up
         </Button>
       </div>
-      <a href={siteOrigin} className="mt-10 font-mono text-[11px] font-bold uppercase text-muted-foreground hover:text-foreground">
+      <a href={siteOrigin()} className="mt-10 font-mono text-[11px] font-bold uppercase text-muted-foreground hover:text-foreground">
         ← Looking for sweets? uncharted.sh
       </a>
     </main>
