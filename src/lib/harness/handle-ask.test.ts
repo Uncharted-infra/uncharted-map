@@ -157,6 +157,27 @@ test("thin history yields a low-confidence suggestion without projected units", 
   await expectError(await setup({ orderLines: [], sentences: ["Make twenty scoops."] }).post(), "INTERNAL");
 });
 
+test("thin history permits quantities in full menu names but not invented counts", async () => {
+  const availableMenu = [
+    { id: pecanId, name: "Double Chocolate Brownies" },
+    { id: peachId, name: "Triple Berry (3-Pack)" },
+  ];
+  const sentence = "Try featuring Double Chocolate Brownies or Triple Berry (3-Pack).";
+  const response = await setup({ availableMenu, orderLines: [], sentences: [sentence] }).post();
+  assert.equal(response.status, 200);
+  const result = harnessResponseSchema.parse(await response.json());
+  assert.equal(result.ok, true);
+  assert.equal(result.answer, sentence + " There isn't enough shop history to estimate units.");
+
+  for (const claim of [
+    "Make twenty Double Chocolate Brownies.",
+    "Make Double Chocolate Brownies and 30 Triple Berry (3-Pack) boxes.",
+    "Make Double Chocolate Browniesworth of batter.",
+  ]) {
+    await expectError(await setup({ availableMenu, orderLines: [], sentences: [claim] }).post(), "INTERNAL");
+  }
+});
+
 test("missing inputs or an unsupported question return NOT_ENOUGH_DATA", async () => {
   const noMenu = setup({ availableMenu: [] });
   await expectError(await noMenu.post(), "NOT_ENOUGH_DATA");

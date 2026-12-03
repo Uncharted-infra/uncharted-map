@@ -92,7 +92,7 @@ export function createAskHandler({
 
       const key = getKey();
       if (!key) return error("INTERNAL");
-      const result = await writeAnswer(fetcher, key, question, analysis);
+      const result = await writeAnswer(fetcher, key, question, analysis, sales.menu.map(({ name }) => name));
       if ("rateLimited" in result) return error("RATE_LIMITED");
       const { answer } = result;
       if (!answer) return error("NOT_ENOUGH_DATA");
