@@ -8,13 +8,13 @@ import { test } from "node:test";
 const stagingUrl = "postgresql://postgres.staging@pooler.example:5432/postgres?sslmode=require";
 const password = "fixture:@/%";
 
-function runPush(url: string, passwordFromEnv = "", args: string[] = []) {
+function runPush(url: string, passwordFromEnv = "", args: string[] = [], expectedUrl = stagingUrl) {
   const dir = mkdtempSync(join(tmpdir(), "staging-db-push-"));
   try {
     writeFileSync(join(dir, "pnpm"), `#!/usr/bin/env node
 const assert = require("node:assert/strict");
 assert.deepEqual(process.argv.slice(2), [
-  "dlx", "supabase@2.122.1", "db", "push", "--db-url", ${JSON.stringify(stagingUrl)}, "--dry-run", "--yes"
+  "dlx", "supabase@2.122.1", "db", "push", "--db-url", ${JSON.stringify(expectedUrl)}, ...${JSON.stringify(args)}
 ]);
 assert.equal(process.env.PGPASSWORD, ${JSON.stringify(password)});
 assert.equal(process.env.STAGING_DB_URL, undefined);
@@ -27,6 +27,7 @@ console.log("Fake Supabase CLI invoked");
         STAGING_DB_URL: url,
         PGPASSWORD: passwordFromEnv,
       },
+      stdio: ["ignore", "pipe", "pipe"],
       encoding: "utf8",
     });
   } finally {
@@ -42,6 +43,26 @@ test("staging push forwards dry-run and yes without putting the decoded password
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Fake Supabase CLI invoked/);
   }
+});
+
+test("staging push requires --yes for unattended applies but not dry runs", () => {
+  const rejected = runPush(stagingUrl, password);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /without an interactive terminal requires --yes/);
+  assert.equal(rejected.stdout, "");
+
+  for (const flag of ["--yes", "--dry-run"]) {
+    const result = runPush(stagingUrl, password, [flag]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Fake Supabase CLI invoked/);
+  }
+});
+
+test("staging push preserves TLS verification options with a custom CA", () => {
+  const url = stagingUrl.replace("sslmode=require", "sslmode=verify-full&sslrootcert=%2Fcerts%2Fstaging-ca.pem");
+  const result = runPush(url, password, ["--dry-run"], url);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Fake Supabase CLI invoked/);
 });
 
 test("staging push rejects empty input, missing passwords, and production or overridden targets", () => {
