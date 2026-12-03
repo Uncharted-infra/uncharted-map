@@ -6,6 +6,10 @@ import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/li
 
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
+export function isPublicLeadSubmission(pathname: string, method: string): boolean {
+  return pathname === "/api/leads" && (method === "POST" || method === "OPTIONS");
+}
+
 function isPublic(pathname: string): boolean {
   return (
     PUBLIC_PATHS.includes(pathname) ||
@@ -17,6 +21,10 @@ function isPublic(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  if (isPublicLeadSubmission(request.nextUrl.pathname, request.method)) {
+    return NextResponse.next({ request });
+  }
+
   // Mock mode: no Supabase configured — no auth gate.
   if (!hasSupabaseEnv()) return NextResponse.next({ request });
 
