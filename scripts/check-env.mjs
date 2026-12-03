@@ -8,7 +8,7 @@ import { serverSecretNames } from "../src/lib/env/server.ts";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const serverModule = resolve(root, "src/lib/env/server");
 const secretPublicName = /SECRET|SERVICE_ROLE|TOKEN|PRIVATE|PASSWORD/i;
-const serverSecretName = new RegExp(`\\b(?:${[...serverSecretNames, "STAGING_DB_URL"].join("|")})\\b`, "g");
+const serverSecretName = new RegExp(`\\b(?:${[...serverSecretNames, "STAGING_DB_URL", "PGPASSWORD"].join("|")})\\b`, "g");
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
   cwd: root,
   encoding: "utf8",
