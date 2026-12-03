@@ -85,12 +85,20 @@ pnpm build
 
 ```bash
 pnpm lint              # eslint
-pnpm build             # also typechecks (TypeScript strict)
+pnpm build             # production build
 pnpm test:kit          # shared-kit parity and drift guard
+# Single shared-kit test:
 pnpm exec node --test --test-name-pattern="contract copies must agree" scripts/check-shared-kit.test.mjs
+
+# uncharted-map only:
+pnpm typecheck         # TypeScript strict
+pnpm test              # harness and environment tests
+pnpm check:env         # check public names and client/server env boundaries
+# Single test file:
+pnpm exec node --import tsx --import ./scripts/assert-test-env.ts --test path/to/file.test.ts
 ```
 
-- `pnpm lint` + `pnpm build` + `pnpm test:kit` must pass before committing.
+- All checks for the repository must pass before committing.
 - Run `pnpm dev` and check the change in the browser.
 - Never delete, weaken, or rewrite a test to make a change pass.
 - Do not claim that an interrupted or timed-out run passed.

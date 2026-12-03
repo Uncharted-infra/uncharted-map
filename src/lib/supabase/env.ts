@@ -1,12 +1,13 @@
+import { publicEnv } from "../env/public";
+
 export function supabaseUrl(): string | undefined {
-  return process.env.NEXT_PUBLIC_SUPABASE_URL || undefined;
+  return publicEnv.NEXT_PUBLIC_SUPABASE_URL;
 }
 
 export function supabaseKey(): string | undefined {
   return (
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    undefined
+    publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
 }
 
@@ -19,9 +20,9 @@ export function authCookieDomain(): string | undefined {
 }
 
 export function mapOrigin(): string {
-  return process.env.NEXT_PUBLIC_MAP_ORIGIN ?? "http://localhost:3001";
+  return publicEnv.NEXT_PUBLIC_MAP_ORIGIN ?? "http://localhost:3001";
 }
 
 export function siteOrigin(): string {
-  return process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
+  return publicEnv.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
 }
