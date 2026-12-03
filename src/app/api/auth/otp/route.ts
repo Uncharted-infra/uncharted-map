@@ -3,10 +3,9 @@ import { z } from "zod";
 import { authOtpRateLimiter, extractClientIp } from "@/lib/auth/rate-limit";
 import {
   authEmailSchema,
-  getRequestOrigin,
+  getAuthCallbackUrl,
   isSameOriginRequest,
   isSecureRequest,
-  sanitizeNextPath,
 } from "@/lib/auth/security";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +42,6 @@ export async function POST(request: NextRequest) {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const safeNext = sanitizeNextPath(parsed.data.next, "/dashboard");
   const ip = extractClientIp(request.headers);
 
   const limit = authOtpRateLimiter.checkAndConsume({ email, ip });
@@ -76,8 +74,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const origin = getRequestOrigin(request);
-  const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+  const emailRedirectTo = getAuthCallbackUrl(request, parsed.data.next);
   const supabase = await createClient({ secure: isSecureRequest(request) });
 
   const { error } = await supabase.auth.signInWithOtp({

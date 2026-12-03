@@ -20,9 +20,11 @@ export function authCookieDomain(): string | undefined {
 }
 
 export function mapOrigin(): string {
-  return publicEnv.NEXT_PUBLIC_MAP_ORIGIN ?? "http://localhost:3001";
+  return publicEnv.NEXT_PUBLIC_MAP_ORIGIN ??
+    (process.env.NODE_ENV === "production" ? "https://map.uncharted.sh" : "http://localhost:3001");
 }
 
 export function siteOrigin(): string {
-  return publicEnv.NEXT_PUBLIC_SITE_ORIGIN ?? "http://localhost:3000";
+  return publicEnv.NEXT_PUBLIC_SITE_ORIGIN ??
+    (process.env.NODE_ENV === "production" ? "https://uncharted.sh" : "http://localhost:3000");
 }
