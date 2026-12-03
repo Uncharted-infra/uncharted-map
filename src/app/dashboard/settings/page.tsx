@@ -11,9 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const [{ saved }, shop] = await Promise.all([searchParams, requireShop()]);
+  const [{ saved, error }, shop] = await Promise.all([searchParams, requireShop()]);
 
   if (!hasSupabaseEnv()) {
     return <ShopAdminCenter key={shop.id} shop={shop} />;
@@ -32,6 +32,13 @@ export default async function SettingsPage({
     }
   }
 
+  const errorMessage =
+    error === "name_required"
+      ? "Enter a shop name before saving."
+      : error === "pickup_location_required"
+        ? "Pickup location is required while a pickup window is scheduled."
+        : null;
+
   return (
     <div className="max-w-xl">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">Settings</h1>
@@ -43,7 +50,7 @@ export default async function SettingsPage({
             <Label htmlFor="name" className="font-mono text-[11px] font-bold uppercase text-muted-foreground">
               Shop name
             </Label>
-            <Input id="name" name="name" defaultValue={shop.name} className="mt-1" />
+            <Input id="name" name="name" required defaultValue={shop.name} className="mt-1" />
           </div>
           <div>
             <Label htmlFor="address" className="font-mono text-[11px] font-bold uppercase text-muted-foreground">
@@ -51,6 +58,11 @@ export default async function SettingsPage({
             </Label>
             <Input id="address" name="address" defaultValue={defaultAddress} className="mt-1" />
           </div>
+          {errorMessage && (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {errorMessage}
+            </p>
+          )}
           <div className="flex items-center gap-3">
             <Button type="submit">Save changes</Button>
             {saved === "1" && (

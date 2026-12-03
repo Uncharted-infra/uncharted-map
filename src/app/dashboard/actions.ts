@@ -54,13 +54,22 @@ export async function updateShopAction(formData: FormData) {
   const state = String(formData.get("state") ?? "").trim();
 
   if (hasSupabaseEnv()) {
+    if (!name) {
+      redirect("/dashboard/settings?error=name_required");
+    }
     const supabase = await createClient();
-    const updates: { name?: string; pickup_location?: string } = {};
-    if (name) updates.name = name;
-    if (address) updates.pickup_location = address;
-    if (Object.keys(updates).length > 0) {
-      const { error } = await supabase.from("shops").update(updates).eq("id", shop.id);
-      if (error) throw error;
+    const { error } = await supabase
+      .from("shops")
+      .update({
+        name,
+        pickup_location: address,
+      })
+      .eq("id", shop.id);
+    if (error) {
+      if (!address) {
+        redirect("/dashboard/settings?error=pickup_location_required");
+      }
+      throw error;
     }
   } else {
     await data.updateShop(shop.id, {
