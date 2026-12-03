@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import "next/dist/server/node-environment-baseline";
+import { AfterContext } from "next/dist/server/after/after-context";
+import { workAsyncStorage, type WorkStore } from "next/dist/server/app-render/work-async-storage.external";
+import { workUnitAsyncStorage, type RequestStore } from "next/dist/server/app-render/work-unit-async-storage.external";
 import type { LeadSignup } from "@/lib/leads";
 
 const origin = "https://uncharted.sh";
@@ -71,11 +75,23 @@ async function setup(t: TestContext, options: {
     }
     throw new Error("Unexpected fetch.");
   });
-  return { ...await import("./route"), leads, calls };
+  const route = await import("./route");
+  const afterResponse: (() => Promise<void>)[] = [];
+  const afterContext = new AfterContext({ waitUntil: undefined, onClose: () => {}, onTaskError: undefined });
+  t.mock.method(afterContext, "after", (callback: () => Promise<void>) => { afterResponse.push(callback); });
+  const work = { afterContext } as WorkStore;
+  const unit = { type: "request" } as RequestStore;
+  return {
+    ...route,
+    POST: (request: Request) => workAsyncStorage.run(work, () => workUnitAsyncStorage.run(unit, () => route.POST(request))),
+    leads,
+    calls,
+    afterResponse,
+  };
 }
 
 test("stores one normalized signup, responds the same to a duplicate, and emails once", async (t) => {
-  const { POST, calls, leads } = await setup(t, { email: true });
+  const { POST, calls, leads, afterResponse } = await setup(t, { email: true });
   for (const email of [signup.email, signup.email.toLowerCase()]) {
     const req = request({ ...signup, email, website: "", instagramHandle: "" });
     req.headers.set("x-forwarded-for", "192.0.2.1");
@@ -95,6 +111,9 @@ test("stores one normalized signup, responds the same to a duplicate, and emails
     website: null, instagram_handle: null, city: null,
   });
   assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { client_ip: "192.0.2.2" });
+  assert.equal(afterResponse.length, 2);
+  assert.equal(calls.some(({ url }) => url.hostname === "api.resend.com"), false);
+  await Promise.all(afterResponse.map((callback) => callback()));
   const emails = calls.filter(({ url }) => url.hostname === "api.resend.com");
   assert.equal(emails.length, 1);
   const message = JSON.parse(String(emails[0].init?.body));
@@ -223,10 +242,12 @@ test("does not store malformed, honeypot, or rejected Turnstile signups", async 
 });
 
 test("an email delivery failure does not fail the stored signup", async (t) => {
-  t.mock.method(console, "error", () => {});
-  const { POST, leads } = await setup(t, { email: true, emailFails: true });
+  const log = t.mock.method(console, "error", () => {});
+  const { POST, leads, afterResponse } = await setup(t, { email: true, emailFails: true });
   assert.deepEqual(await (await POST(request(signup))).json(), { ok: true });
   assert.equal(leads.size, 1);
+  await afterResponse[0]();
+  assert.equal(log.mock.callCount(), 1);
 });
 
 test("approval associates the normalized email with its shop and Backend can read approved only", async (t) => {

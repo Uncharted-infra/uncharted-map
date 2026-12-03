@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { after } from "next/server";
 import { serverEnv } from "@/lib/env/server";
 import type { LeadSignupError, LeadSignupResponse } from "@/lib/leads";
 import { createLeadStore } from "@/lib/leads/server";
@@ -75,12 +76,16 @@ export async function POST(request: Request) {
     }
 
     const inserted = await store.insertSignup(parsed.data);
-    if (inserted && EMAIL_API_KEY) {
-      try {
-        await emailNewLead(parsed.data, EMAIL_API_KEY);
-      } catch {
-        console.error("Lead was stored, but the signup notification failed.");
-      }
+    if (EMAIL_API_KEY) {
+      const lead = parsed.data;
+      after(async () => {
+        if (!inserted) return;
+        try {
+          await emailNewLead(lead, EMAIL_API_KEY);
+        } catch {
+          console.error("Lead was stored, but the signup notification failed.");
+        }
+      });
     }
     return reply(headers, { ok: true });
   } catch {
