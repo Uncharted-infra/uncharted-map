@@ -4,7 +4,7 @@ Cursor can build the owner ask panel and recipe editor against the fixtures now,
 
 ## Ask
 
-`POST /api/harness/ask` requires an owner session cookie, MFA at assurance level `aal2`, and access to the requested shop through pilot `shop_members`. Both channels use the same authorization.
+`POST /api/harness/ask` requires an owner session cookie, email MFA verified for that session, and access to the requested shop through pilot `shop_members`. Both channels use the same authorization.
 
 - `HarnessAsk`: `{ shopId, question, channel }`. Questions have 1–500 characters and cannot be blank; the channel is `web` or `sms`.
 - `HarnessAnswer` (HTTP 200): `{ ok: true, answerId, question, answer, analysis, shoppingList, smsText, analysisUrl, generatedAt }`. `answer` is 1–3 plain-text sentences. Use the `ok` flag to narrow the response.

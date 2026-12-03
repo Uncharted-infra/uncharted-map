@@ -13,6 +13,7 @@ const serverEnvSchema = z.object({
   TWILIO_FROM_NUMBER: optionalSecret,
   TURNSTILE_SECRET_KEY: optionalSecret,
   EMAIL_API_KEY: optionalSecret,
+  OWNER_MFA_HMAC_SECRET: optionalSecret,
   LLM_API_KEY: optionalSecret,
   GEMINI_API_KEY: optionalSecret,
 });

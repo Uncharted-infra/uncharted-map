@@ -1,3 +1,4 @@
+import { requireOwnerMfa } from "@/lib/auth/mfa-guard";
 import { hasPilotShopMembership, readPilotSales } from "@/lib/data/harness-pilot";
 import { serverEnv } from "@/lib/env/server";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -67,11 +68,10 @@ export function createAskHandler({
       const client = await getClient();
       if (!client) return error("UNAUTHENTICATED");
 
-      const { data: { user }, error: authError } = await client.auth.getUser();
-      if (authError || !user) return error("UNAUTHENTICATED");
-      const { data: assurance, error: assuranceError } =
-        await client.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError || assurance?.currentLevel !== "aal2") return error("MFA_REQUIRED");
+      const access = await requireOwnerMfa(client);
+      if (access.code === "UNAUTHENTICATED" || access.code === "MFA_REQUIRED") return error(access.code);
+      if (access.code === "SHOP_NOT_PROVISIONED") return error("FORBIDDEN_SHOP");
+      const { user } = access;
 
       const parsed = harnessAskSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success) return error("INVALID_QUESTION");

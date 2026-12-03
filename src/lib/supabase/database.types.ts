@@ -267,6 +267,18 @@ export type Database = {
     }
     Functions: {
       get_pilot_storefront: { Args: { p_slug: string }; Returns: Json }
+      owner_mfa_access: { Args: never; Returns: string }
+      owner_mfa_cancel: { Args: { p_code_hash: string; p_session_id: string }; Returns: undefined }
+      owner_mfa_reserve: {
+        Args: { p_code_hash: string; p_email: string; p_session_id: string; p_user_id: string }
+        Returns: Json
+      }
+      owner_mfa_send_state: { Args: { p_email: string; p_now: string }; Returns: Json }
+      owner_mfa_verified: { Args: never; Returns: boolean }
+      owner_mfa_verify: {
+        Args: { p_code_hash: string; p_session_id: string; p_user_id: string }
+        Returns: Json
+      }
       provision_google_owner: {
         Args: { p_email: string; p_lead_id: string; p_shop_id: string; p_user_id: string }
         Returns: boolean
