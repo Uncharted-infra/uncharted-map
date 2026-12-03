@@ -26,6 +26,10 @@ const lines = [
 function setup({
   signedIn = true, aal2 = true, availableMenu = menu, orderLines = lines, weather = true,
   modelStatus = 200, sentences = ["Brown Butter Pecan is projected to lead June with about 25 units."],
+  menuItemId,
+}: {
+  signedIn?: boolean; aal2?: boolean; availableMenu?: typeof menu; orderLines?: typeof lines;
+  weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null;
 } = {}) {
   const requests: URL[] = [];
   const modelInputs: { question: string; analysis: unknown }[] = [];
@@ -92,7 +96,7 @@ function setup({
       const body = JSON.parse(String(init?.body));
       modelInputs.push(JSON.parse(body.contents[0].parts[0].text));
       return Response.json({
-        candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ sentences }) }] } }],
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ sentences, menuItemId }) }] } }],
       }, { status: modelStatus });
     },
   });
@@ -141,7 +145,7 @@ test("an owner gets a monthly chart and auditable forecast from pilot order-line
 });
 
 test("thin history yields a low-confidence suggestion without projected units", async () => {
-  const { post, modelInputs } = setup({ orderLines: lines.slice(0, 2), sentences: ["Try featuring Brown Butter Pecan on a sunny day."] });
+  const { post, modelInputs } = setup({ orderLines: lines.slice(0, 2), menuItemId: pecanId, sentences: ["Try featuring Brown Butter Pecan on a sunny day."] });
   const response = await post();
   assert.equal(response.status, 200);
   const result = harnessResponseSchema.parse(await response.json());
@@ -154,28 +158,36 @@ test("thin history yields a low-confidence suggestion without projected units", 
   assert.doesNotMatch(JSON.stringify(modelInputs), /"unitsSold"/);
   assert.equal(result.shoppingList, null);
   assert.equal(result.smsText, null);
-  await expectError(await setup({ orderLines: [], sentences: ["Make twenty scoops."] }).post(), "INTERNAL");
+  await expectError(await setup({ orderLines: [], menuItemId: pecanId, sentences: ["Make twenty scoops."] }).post(), "INTERNAL");
 });
 
 test("thin history permits quantities in full menu names but not invented counts", async () => {
   const availableMenu = [
     { id: pecanId, name: "Double Chocolate Brownies" },
     { id: peachId, name: "Triple Berry (3-Pack)" },
+    { id: id(76), name: "Half Dozen" },
+    { id: id(77), name: "Brownies" },
   ];
-  const sentence = "Try featuring Double Chocolate Brownies or Triple Berry (3-Pack).";
-  const response = await setup({ availableMenu, orderLines: [], sentences: [sentence] }).post();
-  assert.equal(response.status, 200);
-  const result = harnessResponseSchema.parse(await response.json());
-  assert.equal(result.ok, true);
-  assert.equal(result.answer, sentence + " There isn't enough shop history to estimate units.");
+  for (const item of availableMenu.slice(0, 3)) {
+    const response = await setup({ availableMenu, orderLines: [], menuItemId: item.id, sentences: [] }).post();
+    assert.equal(response.status, 200);
+    const result = harnessResponseSchema.parse(await response.json());
+    assert.equal(result.ok, true);
+    assert.equal(result.answer, "Consider featuring “" + item.name + "”. There isn't enough shop history to estimate units.");
+  }
 
   for (const claim of [
     "Make twenty Double Chocolate Brownies.",
     "Make Double Chocolate Brownies and 30 Triple Berry (3-Pack) boxes.",
     "Make Double Chocolate Browniesworth of batter.",
+    "Bake a half dozen brownies.",
   ]) {
-    await expectError(await setup({ availableMenu, orderLines: [], sentences: [claim] }).post(), "INTERNAL");
+    await expectError(await setup({
+      availableMenu, orderLines: [], menuItemId: id(77), sentences: [claim],
+    }).post(), "INTERNAL");
   }
+  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: id(99), sentences: [] }).post(), "INTERNAL");
+  await expectError(await setup({ availableMenu, orderLines: [], menuItemId: null, sentences: [] }).post(), "NOT_ENOUGH_DATA");
 });
 
 test("missing inputs or an unsupported question return NOT_ENOUGH_DATA", async () => {
