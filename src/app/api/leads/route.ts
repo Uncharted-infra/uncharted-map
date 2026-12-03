@@ -6,6 +6,9 @@ import { emailNewLead, verifyTurnstile } from "@/lib/leads/services";
 import { leadSignupSchema } from "@/lib/leads/validation";
 
 const allowedOrigins = new Set(["https://uncharted.sh", "https://www.uncharted.sh"]);
+const sitePreviewOrigin = /^https:\/\/uncharted-site-(?:[a-z0-9]{9}|git-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-ayushs06s-projects\.vercel\.app$/;
+const rateLimitWindowMs = 15 * 60 * 1000;
+const rateLimitOriginMs = Date.UTC(2000, 0, 1);
 const errorStatus: Record<LeadSignupError, number> = {
   invalid: 400,
   rate_limited: 429,
@@ -16,14 +19,21 @@ const errorStatus: Record<LeadSignupError, number> = {
 function corsHeaders(request: Request) {
   const headers = new Headers({ Vary: "Origin", "Cache-Control": "no-store" });
   const origin = request.headers.get("origin");
-  if (origin && allowedOrigins.has(origin)) {
+  if (origin && (allowedOrigins.has(origin) || (process.env.VERCEL_ENV === "preview" && sitePreviewOrigin.test(origin)))) {
     headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Expose-Headers", "Retry-After");
   }
   return headers;
 }
 
 function reply(headers: Headers, body: LeadSignupResponse, status = body.ok ? 200 : errorStatus[body.code]) {
   return Response.json(body, { status, headers });
+}
+
+function retryAfterSeconds(now: number) {
+  const elapsed = now - rateLimitOriginMs;
+  const windowEnd = (Math.floor(elapsed / rateLimitWindowMs) + 1) * rateLimitWindowMs;
+  return Math.max(1, Math.ceil((windowEnd - elapsed) / 1000));
 }
 
 export function OPTIONS(request: Request) {
@@ -45,7 +55,10 @@ export async function POST(request: Request) {
     const store = createLeadStore();
     const forwardedIp = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.trim() : undefined;
     const ip = forwardedIp && isIP(forwardedIp) ? forwardedIp : "0.0.0.0";
-    if (!(await store.consumeRateLimit(ip))) return reply(headers, { ok: false, code: "rate_limited" });
+    if (!(await store.consumeRateLimit(ip))) {
+      headers.set("Retry-After", String(retryAfterSeconds(Date.now())));
+      return reply(headers, { ok: false, code: "rate_limited" });
+    }
 
     const payload: unknown = await request.json().catch(() => null);
     const parsed = leadSignupSchema.safeParse(payload);

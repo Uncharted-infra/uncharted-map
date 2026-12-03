@@ -83,6 +83,8 @@ test("stores one normalized signup, responds the same to a duplicate, and emails
     const response = await POST(req);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    assert.equal(response.headers.get("access-control-expose-headers"), "Retry-After");
+    assert.equal(response.headers.get("retry-after"), null);
     assert.deepEqual(await response.json(), { ok: true });
   }
   assert.equal(leads.size, 1);
@@ -106,23 +108,75 @@ test("allows CORS preflight for the landing domains and rejects missing or forei
     const response = OPTIONS(new Request("http://localhost:3001/api/leads", { method: "OPTIONS", headers: { origin: from } }));
     assert.equal(response.status, 204);
     assert.equal(response.headers.get("access-control-allow-origin"), from);
+    assert.equal(response.headers.get("access-control-expose-headers"), "Retry-After");
     assert.equal(response.headers.get("access-control-allow-headers"), "Content-Type");
   }
   for (const from of ["https://uncharted.sh.example.com", null]) {
     const response = await POST(request(signup, from));
     assert.equal(response.status, 403);
     assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal(response.headers.get("access-control-expose-headers"), null);
     assert.deepEqual(await response.json(), { ok: false, code: "invalid" });
   }
   assert.equal(calls.length, 0);
 });
 
+test("allows only matching uncharted-site Vercel origins on map previews", async (t) => {
+  const { OPTIONS, POST, calls } = await setup(t);
+  const hashOrigin = "https://uncharted-site-qdri9ctjh-ayushs06s-projects.vercel.app";
+  const branchOrigin = "https://uncharted-site-git-feat-landing-kit-ayushs06s-projects.vercel.app";
+  const preflight = (from: string) =>
+    OPTIONS(new Request("http://localhost:3001/api/leads", { method: "OPTIONS", headers: { origin: from } }));
+
+  for (const environment of ["production", "development", undefined]) {
+    process.env.VERCEL_ENV = environment;
+    for (const from of [hashOrigin, branchOrigin]) {
+      const response = preflight(from);
+      assert.equal(response.status, 403);
+      assert.equal(response.headers.get("access-control-allow-origin"), null);
+    }
+  }
+
+  process.env.VERCEL_ENV = "preview";
+  for (const from of [
+    "https://another-site-qdri9ctjh-ayushs06s-projects.vercel.app",
+    "https://uncharted-site-qdri9ctjh-another-team.vercel.app",
+    "https://uncharted-site-extra-qdri9ctjh-ayushs06s-projects.vercel.app",
+    `${hashOrigin}.example.com`,
+    `${hashOrigin}:444`,
+    hashOrigin.replace("https:", "http:"),
+  ]) {
+    const response = preflight(from);
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  }
+  assert.equal(calls.length, 0);
+
+  for (const from of [hashOrigin, branchOrigin]) {
+    const options = preflight(from);
+    assert.equal(options.status, 204);
+    assert.equal(options.headers.get("access-control-allow-origin"), from);
+    const response = await POST(request(signup, from));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), from);
+    assert.deepEqual(await response.json(), { ok: true });
+  }
+});
+
 test("returns rate_limited without inserting a lead when the database denies the IP", async (t) => {
   const { POST, calls } = await setup(t, { allowed: false });
+  let now = Date.parse("2026-12-03T12:06:59.250Z");
+  t.mock.method(Date, "now", () => now);
   const response = await POST(request(signup));
   assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "481");
+  assert.equal(response.headers.get("access-control-expose-headers"), "Retry-After");
   assert.deepEqual(await response.json(), { ok: false, code: "rate_limited" });
   assert.equal(calls.length, 1);
+
+  now = Date.parse("2026-12-03T12:14:59.999Z");
+  const lastMillisecond = await POST(request(signup));
+  assert.equal(lastMillisecond.headers.get("retry-after"), "1");
 });
 
 test("does not store malformed, honeypot, or rejected Turnstile signups", async (t) => {
