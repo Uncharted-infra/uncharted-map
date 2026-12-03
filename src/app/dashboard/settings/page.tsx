@@ -1,13 +1,26 @@
+import { updateShopAction } from "@/app/dashboard/actions";
 import { ShopAdminCenter } from "@/components/dashboard/admin-center";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { requireShop } from "@/lib/auth/shop";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function SettingsPage() {
-  const shop = await requireShop();
-  let effectiveShop = shop;
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const [{ saved }, shop] = await Promise.all([searchParams, requireShop()]);
 
-  if (hasSupabaseEnv() && !shop.address) {
+  if (!hasSupabaseEnv()) {
+    return <ShopAdminCenter key={shop.id} shop={shop} />;
+  }
+
+  let defaultAddress = shop.address;
+  if (!defaultAddress) {
     const supabase = await createClient();
     const { data: row } = await supabase
       .from("shops")
@@ -15,9 +28,39 @@ export default async function SettingsPage() {
       .eq("id", shop.id)
       .maybeSingle();
     if (row?.pickup_location) {
-      effectiveShop = { ...shop, address: row.pickup_location };
+      defaultAddress = row.pickup_location;
     }
   }
 
-  return <ShopAdminCenter key={effectiveShop.id} shop={effectiveShop} />;
+  return (
+    <div className="max-w-xl">
+      <h1 className="font-display text-3xl font-extrabold tracking-tight">Settings</h1>
+      <p className="mt-1 text-sm font-medium text-muted-foreground">Your shop, as customers see it.</p>
+
+      <Card className="mt-6 p-5">
+        <form action={updateShopAction} className="space-y-4">
+          <div>
+            <Label htmlFor="name" className="font-mono text-[11px] font-bold uppercase text-muted-foreground">
+              Shop name
+            </Label>
+            <Input id="name" name="name" defaultValue={shop.name} className="mt-1" />
+          </div>
+          <div>
+            <Label htmlFor="address" className="font-mono text-[11px] font-bold uppercase text-muted-foreground">
+              Pickup location
+            </Label>
+            <Input id="address" name="address" defaultValue={defaultAddress} className="mt-1" />
+          </div>
+          <div className="flex items-center gap-3">
+            <Button type="submit">Save changes</Button>
+            {saved === "1" && (
+              <span className="rounded-base border-2 border-border bg-blue px-1.5 font-mono text-[11px] font-bold uppercase">
+                Saved
+              </span>
+            )}
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
 }
