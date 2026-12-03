@@ -12,11 +12,12 @@
     "build": "node scripts/check-shared-kit.mjs && next build",
     "check:kit": "node scripts/check-shared-kit.mjs",
     "test:kit": "node --test scripts/check-shared-kit.test.mjs",
+    "test:prototype": "tsx --test scripts/design-prototype.test.ts",
     "start": "next start -p 3001",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "check:env": "node --import tsx scripts/check-env.mjs",
-    "test": "node --import tsx --import ./scripts/assert-test-env.ts --test \"src/**/*.test.ts\""
+    "test": "node --import tsx --import ./scripts/assert-test-env.ts --test scripts/check-shared-kit.test.mjs \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

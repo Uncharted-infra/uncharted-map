@@ -29,3 +29,19 @@ export function getDashboardOrders() {
     orders,
   };
 }
+
+const pickupPreviewSchema = z.record(z.string(), dashboardOrderSchema.shape.status);
+
+export function restorePickupPreview(snapshot: string | null): DashboardOrder[] {
+  if (snapshot) {
+    try {
+      const parsed = pickupPreviewSchema.safeParse(JSON.parse(snapshot));
+      if (parsed.success) return orders.map(order => ({ ...order, status: parsed.data[order.id] ?? order.status }));
+    } catch { /* An invalid demo snapshot falls back to the fixture. */ }
+  }
+  return orders;
+}
+
+export function serializePickupPreview(current: DashboardOrder[]): string {
+  return JSON.stringify(Object.fromEntries(current.map(order => [order.id, order.status])));
+}

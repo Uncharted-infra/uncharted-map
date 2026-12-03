@@ -27,6 +27,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm test:kit
       - run: pnpm check:env
       - run: pnpm build
