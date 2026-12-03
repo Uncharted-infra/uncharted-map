@@ -57,8 +57,7 @@ export async function updateShopAction(formData: FormData) {
     const supabase = await createClient();
     const updates: { name?: string; pickup_location?: string } = {};
     if (name) updates.name = name;
-    const pickupLocation = [address, city, state].filter(Boolean).join(", ");
-    if (pickupLocation) updates.pickup_location = pickupLocation;
+    if (address) updates.pickup_location = address;
     if (Object.keys(updates).length > 0) {
       const { error } = await supabase.from("shops").update(updates).eq("id", shop.id);
       if (error) throw error;
