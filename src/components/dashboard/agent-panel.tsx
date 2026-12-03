@@ -133,9 +133,9 @@ export function AgentPanel({ presentation = "panel" }: { presentation?: "page" |
   }, [thread.turns, expanded]);
 
   function ask(message: string) {
-    if (!send(message)) return;
+    if (!send(message)) return false;
     pinned.current = true;
-    setQuestion("");
+    return true;
   }
 
   return (
@@ -183,9 +183,9 @@ export function AgentPanel({ presentation = "panel" }: { presentation?: "page" |
                 <Button key={prompt.label} type="button" variant="neutral" size="xs" disabled={disabled} onClick={() => ask(prompt.question)}>{prompt.label}</Button>
               ))}
             </div>
-            <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
+            <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (ask(question)) setQuestion(""); }}>
               <Textarea
-                label="Ask about your shop" placeholder="What should I bake more of next week?"
+                label="Ask about your shop" placeholder="What should I bake more of this month?"
                 rows={1} maxLength={agentQuestionLimit} value={question} onChange={(event) => setQuestion(event.target.value)}
                 readOnly={running} className="min-h-12! resize-none! max-xl:[@media(max-height:640px)]:placeholder:text-xs"
               />

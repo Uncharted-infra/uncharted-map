@@ -5,9 +5,9 @@ import {
 
 export const agentQuestionLimit = 500;
 export const agentPrompts = [
-  { label: "Best sellers", question: "What sold best this week?" },
-  { label: "Bake forecast", question: "What should I bake more of next week?" },
-  { label: "Weather impact", question: "How could the weather affect demand next week?" },
+  { label: "Best sellers", question: "What sold best over the last 30 days?" },
+  { label: "Monthly forecast", question: "What should I bake more of this calendar month?" },
+  { label: "Weather outlook", question: "What does the available short-term weather outlook suggest for my shop?" },
 ];
 
 type FailureCode = HarnessErrorCode | "NETWORK" | "INVALID_RESPONSE" | "TIMEOUT";
