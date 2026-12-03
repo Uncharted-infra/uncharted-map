@@ -4,7 +4,7 @@ Cursor can build the owner ask panel and recipe editor against the fixtures now,
 
 ## Ask
 
-`POST /api/harness/ask` requires an owner session cookie, MFA at assurance level `aal2`, and access to the requested shop. This change defines the contract only; it does not implement the endpoint or authentication.
+`POST /api/harness/ask` requires an owner session cookie, MFA at assurance level `aal2`, and access to the requested shop through pilot `shop_members`. Both channels use the same authorization.
 
 - `HarnessAsk`: `{ shopId, question, channel }`. Questions have 1–500 characters and cannot be blank; the channel is `web` or `sms`.
 - `HarnessAnswer` (HTTP 200): `{ ok: true, answerId, question, answer, analysis, shoppingList, smsText, analysisUrl, generatedAt }`. `answer` is 1–3 plain-text sentences. Use the `ok` flag to narrow the response.
@@ -14,7 +14,9 @@ Cursor can build the owner ask panel and recipe editor against the fixtures now,
 ## Forecast inputs and services
 
 - Forecasts use only the shop's menu, recent orders, seasonality, and NYC weather from the National Weather Service API (`https://api.weather.gov`). When history is too thin to estimate units, show what the suggestion is based on without inventing a forecast or shopping list.
-- The live harness will use a Flash-Lite model on the Gemini API free tier with a server-only `GEMINI_API_KEY`. Owner SMS will use the Twilio free trial (at most five verified numbers). Fixtures do not call either service.
+- Monthly estimates scale completed order-line units for available menu items over the last 30 days to the NYC calendar month. They require at least five distinct completed orders across three NYC dates. Season and the short-term NWS outlook are context, not quantity adjustments. With thinner history, the menu and NWS outlook support a qualitative suggestion only.
+- Live answers use Gemini 3.1 Flash-Lite; provision the server-only `GEMINI_API_KEY` from a free-tier project without billing. Owner SMS will use the Twilio free trial (at most five verified numbers). Fixtures do not call either service.
+- Each server instance allows five requests per owner per minute, shared across channels. The Gemini project's free-tier quota still applies across instances; either limit can return `RATE_LIMITED`.
 
 ## Recipes and shopping lists
 
