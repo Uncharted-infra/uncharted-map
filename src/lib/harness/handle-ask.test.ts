@@ -25,10 +25,10 @@ const lines = [
 
 function setup({
   signedIn = true, aal2 = true, availableMenu = menu, orderLines = lines, weather = true,
-  modelStatus = 200, sentences, menuItemId, reason = menuItemId === null ? null : "available_menu",
+  modelStatus = 200, sentences, menuItemId, reason = menuItemId === null ? "not_enough_data" : "available_menu",
 }: {
   signedIn?: boolean; aal2?: boolean; availableMenu?: typeof menu; orderLines?: typeof lines;
-  weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null; reason?: string | null;
+  weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null; reason?: string;
 } = {}) {
   const requests: URL[] = [];
   const modelInputs: { question: string; analysis: unknown }[] = [];
@@ -93,6 +93,11 @@ function setup({
       assert.equal(url.href, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
       assert.equal(new Headers(init?.headers).get("x-goog-api-key"), "mock-gemini-key");
       const body = JSON.parse(String(init?.body));
+      const reasonSchema = body.generationConfig.responseJsonSchema.properties.reason;
+      if (reasonSchema && (reasonSchema.type !== "string" ||
+        !reasonSchema.enum.every((value: unknown) => typeof value === "string"))) {
+        return new Response(null, { status: 400 });
+      }
       modelInputs.push(JSON.parse(body.contents[0].parts[0].text));
       const output = menuItemId === undefined
         ? { sentences: sentences ?? ["Brown Butter Pecan is projected to lead June with about 25 units."] }
@@ -199,6 +204,13 @@ test("thin history rejects Gemini prose recommending a different item than the s
     orderLines: [],
     menuItemId: pecanId,
     sentences: ["Try featuring Peach Cobbler on a sunny day."],
+  }).post(), "INTERNAL");
+});
+
+test("Gemini can report thin-history insufficiency with a string reason enum", async () => {
+  await expectError(await setup({ orderLines: [], menuItemId: null }).post(), "NOT_ENOUGH_DATA");
+  await expectError(await setup({
+    orderLines: [], menuItemId: pecanId, reason: "not_enough_data",
   }).post(), "INTERNAL");
 });
 
