@@ -19,7 +19,11 @@ const errorStatus: Record<LeadSignupError, number> = {
 function corsHeaders(request: Request) {
   const headers = new Headers({ Vary: "Origin", "Cache-Control": "no-store" });
   const origin = request.headers.get("origin");
-  if (origin && (allowedOrigins.has(origin) || (process.env.VERCEL_ENV === "preview" && sitePreviewOrigin.test(origin)))) {
+  if (origin && (
+    allowedOrigins.has(origin) ||
+    (process.env.VERCEL_ENV === "preview" && sitePreviewOrigin.test(origin)) ||
+    (process.env.NODE_ENV === "development" && process.env.VERCEL_ENV === undefined && origin === "http://localhost:3000")
+  )) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Expose-Headers", "Retry-After");
   }

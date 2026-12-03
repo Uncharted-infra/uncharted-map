@@ -179,6 +179,36 @@ test("returns rate_limited without inserting a lead when the database denies the
   assert.equal(lastMillisecond.headers.get("retry-after"), "1");
 });
 
+test("accepts the exact local site origin only in development without VERCEL_ENV", async (t) => {
+  const { OPTIONS, POST, calls } = await setup(t);
+  const localOrigin = "http://localhost:3000";
+  const preflight = (from: string) =>
+    OPTIONS(new Request("http://localhost:3001/api/leads", { method: "OPTIONS", headers: { origin: from } }));
+
+  for (const VERCEL_ENV of ["preview", "production"]) {
+    process.env = { ...process.env, NODE_ENV: "production", VERCEL_ENV };
+    assert.equal(preflight(localOrigin).status, 403);
+    assert.equal((await POST(request(signup, localOrigin))).status, 403);
+    process.env = { ...process.env, NODE_ENV: "development", VERCEL_ENV };
+    assert.equal(preflight(localOrigin).status, 403);
+    assert.equal((await POST(request(signup, localOrigin))).status, 403);
+  }
+  process.env = { ...process.env, NODE_ENV: "production", VERCEL_ENV: undefined };
+  assert.equal(preflight(localOrigin).status, 403);
+  process.env = { ...process.env, NODE_ENV: "development", VERCEL_ENV: undefined };
+  assert.equal(preflight("http://localhost:3002").status, 403);
+  assert.equal(preflight("http://localhost.example.com:3000").status, 403);
+  assert.equal(calls.length, 0);
+
+  const preflightResponse = preflight(localOrigin);
+  assert.equal(preflightResponse.status, 204);
+  assert.equal(preflightResponse.headers.get("access-control-allow-origin"), localOrigin);
+  const response = await POST(request(signup, localOrigin));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), localOrigin);
+  assert.deepEqual(await response.json(), { ok: true });
+});
+
 test("does not store malformed, honeypot, or rejected Turnstile signups", async (t) => {
   const { POST, calls, leads } = await setup(t, { turnstile: true });
   assert.deepEqual(await (await POST(request({ ...signup, email: "bad" }))).json(), { ok: false, code: "invalid" });
