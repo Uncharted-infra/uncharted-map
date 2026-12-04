@@ -12,6 +12,19 @@ test("each role lands on its permitted workspace", () => {
   assert.equal(ROLE_HOME.staff, "/dashboard/pickup");
 });
 
+test("owner navigation opens Shop log first and retains a separate private overview", () => {
+  const ownerLinks = DASHBOARD_LINKS.filter(link => (link.roles as DashboardRole[]).includes("owner"));
+  assert.equal(ownerLinks[0].href, ROLE_HOME.owner);
+  assert.equal(ownerLinks[0].label, "Shop log");
+  assert.ok(ownerLinks.some(link => link.href === "/dashboard/overview" && link.label === "Overview"));
+  for (const role of ["manager", "staff"] as const) {
+    for (const link of [ownerLinks[0], ownerLinks.find(link => link.href === "/dashboard/overview")!]) {
+      assert.equal((link.roles as DashboardRole[]).includes(role), false);
+      assert.equal(canPreviewRoute(role, link.href), false);
+    }
+  }
+});
+
 test("manager and staff direct URLs do not inherit owner or unknown sections", () => {
   const privateRoutes = ["/dashboard", "/dashboard/insights", "/dashboard/settings", "/dashboard/settings/team", "/dashboard/finance", "/dashboard/agent", "/dashboard/admin", "/dashboard/reports", "/dashboard/reports/financial", "/dashboard/unknown"];
   for (const role of ["manager", "staff"] as const) {

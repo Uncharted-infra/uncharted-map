@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useReducer, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
 import { createMotionPreferenceStore } from "@/lib/data/design-kit-motion.mjs";
 import type { DashboardOrder } from "@/lib/data/dashboard-orders";
@@ -106,16 +106,19 @@ function Turn({ turn, onDecision }: { turn: AgentTurn; onDecision: (type: "appro
   );
 }
 
-export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrders: DashboardOrder[] }) {
+const AgentThreadContext = createContext<{
+  shopId: string;
+  pickupOrders: DashboardOrder[];
+  thread: ReturnType<typeof createAgentThread>;
+  dispatch: Dispatch<Parameters<typeof agentThreadReducer>[1]>;
+  question: string;
+  setQuestion: (question: string) => void;
+} | null>(null);
+
+export function AgentThreadProvider({ shopId, pickupOrders, children }: { shopId: string; pickupOrders: DashboardOrder[]; children: ReactNode }) {
   const reducedMotion = useSyncExternalStore(motionPreference.subscribe, motionPreference.getSnapshot, motionPreference.getServerSnapshot);
   const [thread, dispatch] = useReducer(agentThreadReducer, shopId, createAgentThread);
-  const [expanded, setExpanded] = useState(false);
   const [question, setQuestion] = useState("");
-  const log = useRef<HTMLOListElement>(null);
-  const pinned = useRef(true);
-  const current = thread.turns.at(-1);
-  const running = current?.status === "running";
-  const waiting = current?.status === "waiting";
   const run = thread.run;
 
   useEffect(() => {
@@ -125,6 +128,21 @@ export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrd
     return () => window.clearTimeout(timer);
   }, [run, reducedMotion]);
 
+  return <AgentThreadContext.Provider value={{ shopId, pickupOrders, thread, dispatch, question, setQuestion }}>{children}</AgentThreadContext.Provider>;
+}
+
+export function AgentPanel({ presentation = "panel" }: { presentation?: "page" | "panel" }) {
+  const context = useContext(AgentThreadContext);
+  if (!context) throw new Error("Shop log requires the agent thread provider");
+  const { shopId, pickupOrders, thread, dispatch, question, setQuestion } = context;
+  const page = presentation === "page";
+  const Container = page ? "section" : "aside";
+  const [expanded, setExpanded] = useState(false);
+  const log = useRef<HTMLOListElement>(null);
+  const pinned = useRef(true);
+  const current = thread.turns.at(-1);
+  const running = current?.status === "running";
+  const waiting = current?.status === "waiting";
   useEffect(() => {
     if (pinned.current && log.current) log.current.scrollTop = thread.turns.length === 1 ? 0 : log.current.scrollHeight;
   }, [thread.turns, expanded]);
@@ -141,24 +159,24 @@ export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrd
   }
 
   return (
-    <aside aria-label="Shop assistant" className="fixed inset-x-2 bottom-2 z-20 min-w-0 xl:sticky xl:inset-x-auto xl:top-3 xl:bottom-auto xl:mr-3 xl:mt-3 xl:w-[25rem] xl:shrink-0 xl:self-start">
+    <Container aria-label="Shop assistant" className={page ? "mx-auto w-full min-w-0 max-w-5xl" : "fixed inset-x-2 bottom-2 z-20 min-w-0 xl:sticky xl:inset-x-auto xl:top-3 xl:bottom-auto xl:mr-3 xl:mt-3 xl:w-[25rem] xl:shrink-0 xl:self-start"}>
       <Card size="sm" className="gap-0 overflow-hidden bg-secondary-background py-0">
-        <Button
+        {!page && <Button
           type="button" variant="noShadow" className="w-full justify-between rounded-none border-0 px-4 xl:hidden"
           aria-expanded={expanded} aria-controls="shop-log-panel" onClick={() => setExpanded(!expanded)}
         >
           <span className="flex items-center gap-2"><ListChecks aria-hidden="true" /> Shop log</span>
           {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
-        </Button>
-        <div id="shop-log-panel" className={`${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col max-xl:[@media(max-height:640px)]:max-h-[calc(90dvh-44px)] max-xl:[@media(max-height:640px)]:overflow-y-auto xl:flex xl:max-h-[calc(100dvh-32px)] xl:overflow-y-auto`}>
+        </Button>}
+        <div id="shop-log-panel" className={page ? "flex min-h-0 flex-col" : `${expanded ? "flex" : "hidden"} max-h-[calc(82dvh-44px)] min-h-0 flex-col max-xl:[@media(max-height:640px)]:max-h-[calc(90dvh-44px)] max-xl:[@media(max-height:640px)]:overflow-y-auto xl:flex xl:max-h-[calc(100dvh-32px)] xl:overflow-y-auto`}>
           <header className="shrink-0 border-b-2 border-border bg-background px-4 py-3 max-xl:[@media(max-height:640px)]:px-3 max-xl:[@media(max-height:640px)]:py-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="hidden items-center gap-2 font-display text-2xl font-extrabold xl:flex">
-                <ListChecks className="size-5" aria-hidden="true" /> Shop log
+              <h2 className={`${page ? "flex" : "hidden xl:flex"} items-center gap-2 font-display text-2xl font-extrabold`}>
+                <ListChecks className="size-5" aria-hidden="true" /> {page ? "Your shop conversation" : "Shop log"}
               </h2>
               <StatusBadge tone="muted">Sample data</StatusBadge>
             </div>
-            <p className="mt-1 text-sm max-xl:[@media(max-height:640px)]:sr-only">Questions from your dashboard and texts.</p>
+            <p className={`mt-1 text-sm ${page ? "" : "max-xl:[@media(max-height:640px)]:sr-only"}`}>Questions from your dashboard and texts.</p>
           </header>
 
           <ol
@@ -167,7 +185,7 @@ export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrd
               const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
               pinned.current = scrollHeight - scrollTop - clientHeight < 24;
             }}
-            className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain p-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 max-xl:[@media(max-height:640px)]:min-h-36 max-xl:[@media(max-height:640px)]:p-3 xl:min-h-56"
+            className={`grid gap-5 overflow-y-auto overscroll-contain p-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 ${page ? "min-h-56 max-h-[max(16rem,calc(100dvh-32rem))]" : "min-h-0 max-xl:[@media(max-height:640px)]:min-h-36 max-xl:[@media(max-height:640px)]:p-3 xl:min-h-56"}`}
           >
             {thread.turns.map((turn) => (
               <Turn key={turn.id} turn={turn} onDecision={(type) => {
@@ -206,6 +224,6 @@ export function AgentPanel({ shopId, pickupOrders }: { shopId: string; pickupOrd
           </div>
         </div>
       </Card>
-    </aside>
+    </Container>
   );
 }

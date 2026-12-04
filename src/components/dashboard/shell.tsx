@@ -2,15 +2,16 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
-import { BarChart3, BookOpen, ClipboardList, FlaskConical, LayoutDashboard, Package, ReceiptText, Settings, UserRound, Wallet } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, FlaskConical, LayoutDashboard, ListChecks, Package, ReceiptText, Settings, UserRound, Wallet } from "lucide-react";
 import { Alert, Button, Drawer, NavigationItem, Select, Skeleton } from "@/components/shared-kit/controls";
-import { AgentPanel } from "@/components/dashboard/agent-panel";
+import { AgentPanel, AgentThreadProvider } from "@/components/dashboard/agent-panel";
 import { RolePreviewContext, useStoredPickupPreview, useStoredRolePreview } from "@/components/dashboard/role-preview";
 import { canPreviewRoute, DASHBOARD_LINKS, ROLE_HOME, ROLE_LABELS, type DashboardRole } from "@/lib/data/dashboard-roles";
 import type { Shop } from "@/lib/data";
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
-  "/dashboard": LayoutDashboard,
+  "/dashboard": ListChecks,
+  "/dashboard/overview": LayoutDashboard,
   "/dashboard/operations": LayoutDashboard,
   "/dashboard/orders": ReceiptText,
   "/dashboard/pickup": ClipboardList,
@@ -118,12 +119,13 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
         </div>
       </div>
 
+      <AgentThreadProvider key={`${shop.id}:${role}:${access}`} shopId={shop.id} pickupOrders={pickupOrders}>
       <div className="m-3 flex min-w-0 flex-1 flex-col rounded-base border-2 border-border bg-secondary-background shadow-shadow lg:ml-0">
         <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b-2 border-border px-4 py-4 min-[390px]:px-5 lg:px-8">
           <h1 className="font-display text-[28px] leading-9 font-extrabold md:text-[32px] md:leading-10">{title}</h1>
           <Select label="Preview role" value={role} onChange={event => changeRole(event.target.value as DashboardRole)} options={Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))} />
         </header>
-        <main ref={mainRef} id="dashboard-content" tabIndex={-1} aria-label={`${title} content`} className="min-w-0 flex-1 px-4 pt-6 pb-20 outline-none min-[390px]:px-5 lg:px-8 lg:pt-8 xl:pb-8">
+        <main ref={mainRef} id="dashboard-content" tabIndex={-1} aria-label={`${title} content`} className={`min-w-0 flex-1 px-4 pt-6 outline-none min-[390px]:px-5 lg:px-8 lg:pt-8 ${pathname === "/dashboard" ? "pb-8" : "pb-20 xl:pb-8"}`}>
           <p className="mb-6 text-xs text-muted-foreground">Sample-data workspace · Preview role changes the demo only, not account permissions.</p>
           <RolePreviewContext.Provider key={`${shop.id}:${role}:${access}`} value={{ role, pickupOrders, setPickupOrders, setAccess: next => { setMenuOpen(false); update(role, next); } }}>
             {!active ? <Alert title={access === "expired" ? "Session expired · preview" : "Shop access removed · preview"} tone="attention" urgent><p>{access === "expired" ? "Sign in again to continue. The workspace content has been cleared." : "This account no longer has access to this shop. Contact the owner to request access."}</p><div className="mt-4 flex flex-wrap gap-3"><Button ref={recoveryRef} variant="neutral" onClick={() => { update(role); router.replace(ROLE_HOME[role]); }}>Restart role demo</Button><a className="uc-nav-item" href="/login" onClick={() => update(role)}>Go to login</a></div></Alert>
@@ -132,7 +134,8 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
           </RolePreviewContext.Provider>
         </main>
       </div>
-      {allowed && role === "owner" && <AgentPanel key={`${shop.id}:${role}:${access}`} shopId={shop.id} pickupOrders={pickupOrders} />}
+      {allowed && role === "owner" && pathname !== "/dashboard" && <AgentPanel />}
+      </AgentThreadProvider>
     </div>
   );
 }

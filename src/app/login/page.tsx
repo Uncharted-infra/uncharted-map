@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthForm } from "@/components/auth/auth-form";
 import { Card } from "@/components/ui/card";
 import { sanitizeNextPath } from "@/lib/auth/security";
+import { siteOrigin } from "@/lib/supabase/env";
 
 export const metadata = { title: "Sign in — Uncharted" };
 
@@ -16,7 +17,7 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center px-5">
       <Card className="w-full max-w-sm p-6">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href={siteOrigin()} className="flex items-center gap-2">
           <span className="inline-block size-4 border-2 border-border bg-main" />
           <span className="font-display text-lg font-extrabold tracking-tight">Uncharted</span>
         </Link>

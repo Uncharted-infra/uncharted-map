@@ -13,7 +13,8 @@ export const ROLE_HOME: Record<DashboardRole, string> = {
 };
 
 export const DASHBOARD_LINKS = [
-  { href: "/dashboard", label: "Overview", roles: ["owner"] },
+  { href: "/dashboard", label: "Shop log", roles: ["owner"] },
+  { href: "/dashboard/overview", label: "Overview", roles: ["owner"] },
   { href: "/dashboard/operations", label: "Operations", roles: ["manager"] },
   { href: "/dashboard/orders", label: "Orders", roles: ["owner", "manager"] },
   { href: "/dashboard/pickup", label: "Pickup queue", roles: ["staff"] },
