@@ -1,70 +1,39 @@
 import { NextResponse } from "next/server";
 import type { PilotShop } from "@/lib/pilot/contract";
-
-export type AssuranceLevel = "aal1" | "aal2";
+import type { OwnerMfaAccess } from "./mfa-guard";
 
 export interface AuthenticatedOwnerUser {
   id: string;
   email?: string | null;
 }
 
-export interface OwnerAccessOptions {
-  /**
-   * Ready for TID-40 SMS MFA enforcement: when true, sessions below `aal2`
-   * receive `{ status: "mfa_required" }` (HTTP 403 `MFA_REQUIRED`).
-   */
-  requireMfa?: boolean;
-}
-
 export type OwnerAccessResult =
   | { status: "mock" }
   | { status: "unauthenticated" }
-  | {
-      status: "mfa_required";
-      user: AuthenticatedOwnerUser;
-      currentLevel: AssuranceLevel | null;
-      nextLevel: AssuranceLevel | null;
-    }
+  | { status: "mfa_required"; user: AuthenticatedOwnerUser }
   | { status: "unprovisioned"; user: AuthenticatedOwnerUser }
   | {
       status: "authorized";
       user: AuthenticatedOwnerUser;
       shop: PilotShop;
-      aal: AssuranceLevel | null;
     };
 
 export interface OwnerAccessDeps {
   hasSupabaseEnv: boolean;
-  getUser: () => Promise<AuthenticatedOwnerUser | null>;
-  getAssuranceLevel: () => Promise<{
-    currentLevel: AssuranceLevel | null;
-    nextLevel: AssuranceLevel | null;
-  }>;
+  getMfaAccess: () => Promise<OwnerMfaAccess>;
   getOwnerShop: () => Promise<PilotShop | null>;
 }
 
-export async function evaluateOwnerAccess(
-  deps: OwnerAccessDeps,
-  options: OwnerAccessOptions = {},
-): Promise<OwnerAccessResult> {
+export async function evaluateOwnerAccess(deps: OwnerAccessDeps): Promise<OwnerAccessResult> {
   if (!deps.hasSupabaseEnv) {
     return { status: "mock" };
   }
 
-  const user = await deps.getUser();
-  if (!user) {
-    return { status: "unauthenticated" };
-  }
-
-  const { currentLevel, nextLevel } = await deps.getAssuranceLevel();
-  if (options.requireMfa && currentLevel !== "aal2") {
-    return {
-      status: "mfa_required",
-      user,
-      currentLevel,
-      nextLevel,
-    };
-  }
+  const access = await deps.getMfaAccess();
+  if (access.code === "UNAUTHENTICATED") return { status: "unauthenticated" };
+  const { user } = access;
+  if (access.code === "MFA_REQUIRED") return { status: "mfa_required", user };
+  if (access.code === "SHOP_NOT_PROVISIONED") return { status: "unprovisioned", user };
 
   const shop = await deps.getOwnerShop();
   if (!shop) {
@@ -75,7 +44,6 @@ export async function evaluateOwnerAccess(
     status: "authorized",
     user,
     shop,
-    aal: currentLevel,
   };
 }
 

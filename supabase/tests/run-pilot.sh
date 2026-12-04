@@ -16,3 +16,8 @@ for file in "$root/tests/bootstrap.sql" "$root"/migrations/*.sql "$root/tests/pi
   echo "Running ${file#"$root/"}"
   docker exec -i "$container" psql --no-psqlrc --quiet -U postgres -v ON_ERROR_STOP=1 < "$file"
 done
+
+if [[ -f "$root/migrations/0005_leads.sql" && -f "$root/migrations/0006_google_owner_provisioning.sql" ]]; then
+  echo "Running tests/google_owner_provisioning.sql"
+  docker exec -i "$container" psql --no-psqlrc --quiet -U postgres -v ON_ERROR_STOP=1 < "$root/tests/google_owner_provisioning.sql"
+fi

@@ -2,12 +2,11 @@
 
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { requireOwnerMfa } from "./mfa-guard";
 import {
   evaluateOwnerAccess,
   MfaRequiredError,
   UnprovisionedOwnerError,
-  type AssuranceLevel,
-  type OwnerAccessOptions,
   type OwnerAccessResult,
 } from "@/lib/auth/owner";
 import { data } from "@/lib/data";
@@ -47,41 +46,20 @@ export const getCurrentUser = cache(async () => {
   return user;
 });
 
-const getOwnerAccessBase = cache(async (requireMfa: boolean): Promise<OwnerAccessResult> => {
+export const getOwnerAccess = cache(async (): Promise<OwnerAccessResult> => {
   const configured = hasSupabaseEnv();
   if (!configured) return { status: "mock" };
 
   const supabase = await createClient();
-  return evaluateOwnerAccess(
-    {
-      hasSupabaseEnv: configured,
-      getUser: async () => {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        return user ? { id: user.id, email: user.email } : null;
-      },
-      getAssuranceLevel: async () => {
-        const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        return {
-          currentLevel: (aalData?.currentLevel as AssuranceLevel | null) ?? null,
-          nextLevel: (aalData?.nextLevel as AssuranceLevel | null) ?? null,
-        };
-      },
-      getOwnerShop: () => getOwnerPilotShop(supabase),
-    },
-    { requireMfa },
-  );
+  return evaluateOwnerAccess({
+    hasSupabaseEnv: configured,
+    getMfaAccess: () => requireOwnerMfa(supabase),
+    getOwnerShop: () => getOwnerPilotShop(supabase),
+  });
 });
 
-export async function getOwnerAccess(options: OwnerAccessOptions = {}): Promise<OwnerAccessResult> {
-  return getOwnerAccessBase(Boolean(options.requireMfa));
-}
-
-export async function requirePilotOwner(
-  options: OwnerAccessOptions = {},
-): Promise<{ user: { id: string; email?: string | null }; shop: PilotShop; aal: AssuranceLevel | null }> {
-  const access = await getOwnerAccess(options);
+export async function requirePilotOwner(): Promise<{ user: { id: string; email?: string | null }; shop: PilotShop }> {
+  const access = await getOwnerAccess();
   if (access.status === "unauthenticated") {
     redirect("/login");
   }
@@ -91,7 +69,7 @@ export async function requirePilotOwner(
   if (access.status !== "authorized") {
     throw new UnprovisionedOwnerError();
   }
-  return { user: access.user, shop: access.shop, aal: access.aal };
+  return { user: access.user, shop: access.shop };
 }
 
 export const getCurrentShop = cache(async (): Promise<Shop | null> => {
@@ -106,8 +84,8 @@ export const getCurrentShop = cache(async (): Promise<Shop | null> => {
   return null;
 });
 
-export async function requireShop(options: OwnerAccessOptions = {}): Promise<Shop> {
-  const access = await getOwnerAccess(options);
+export async function requireShop(): Promise<Shop> {
+  const access = await getOwnerAccess();
   if (access.status === "mock") {
     const shop = await data.getShop(MOCK_SHOP_ID);
     if (!shop) throw new Error("Mock shop not found");

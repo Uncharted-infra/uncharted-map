@@ -10,6 +10,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/login");
   }
 
+  if (access.status === "mfa_required") {
+    redirect("/verify?next=%2Fdashboard");
+  }
+
   if (access.status === "unprovisioned") {
     return <UnprovisionedShopHelp email={access.user.email} />;
   }

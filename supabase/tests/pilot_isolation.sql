@@ -129,6 +129,78 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000a';
+set local request.jwt.claims = '{"session_id":"session-a"}';
+select pg_temp.assert(public.owner_mfa_access() = 'MFA_REQUIRED'
+  and not exists (select from public.shop_members)
+  and not exists (select from public.shops)
+  and not exists (select from public.menu_items)
+  and not exists (select from public.orders)
+  and not exists (select from public.order_items),
+  'a signed-in owner has no direct pilot data access before email MFA');
+select pg_temp.assert(not has_table_privilege('public.owner_mfa_sessions', 'insert')
+  and not has_table_privilege('public.owner_email_challenges', 'select')
+  and not has_table_privilege('public.owner_email_send_limits', 'update')
+  and not has_function_privilege('public.owner_mfa_verify(uuid,text,text)', 'execute'),
+  'the authenticated role cannot read secrets or verify itself directly');
+reset role;
+
+do $$
+declare
+  owner_id constant uuid := '00000000-0000-4000-8000-00000000000a';
+  result jsonb;
+begin
+  set local role service_role;
+  perform pg_temp.assert(public.owner_mfa_reserve(owner_id, 'session-a', 'A@example.invalid', 'first') ->> 'code' = 'SENT',
+    'a service-role sender can reserve the first code');
+  perform pg_temp.assert(public.owner_mfa_reserve(owner_id, 'different-session', 'a@example.invalid', 'other') ->> 'code' = 'RATE_LIMITED',
+    'cooldown is shared across sessions and email case');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'different-session', 'first') ->> 'code' = 'NO_ACTIVE_CODE',
+    'a code cannot verify another session of the same user');
+
+  for tries_left in reverse 4..1 loop
+    result := public.owner_mfa_verify(owner_id, 'session-a', 'incorrect');
+    perform pg_temp.assert(result ->> 'code' = 'CODE_INVALID' and (result ->> 'attemptsLeft')::integer = tries_left,
+      'wrong submits decrement the challenge attempts');
+  end loop;
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'incorrect') ->> 'code' = 'TOO_MANY_ATTEMPTS'
+    and public.owner_mfa_verify(owner_id, 'session-a', 'first') ->> 'code' = 'TOO_MANY_ATTEMPTS',
+    'the fifth wrong try permanently locks the current challenge');
+
+  update public.owner_email_send_limits set last_sent_at = now() - interval '60 seconds' where email = 'a@example.invalid';
+  perform pg_temp.assert(public.owner_mfa_reserve(owner_id, 'session-a', 'a@example.invalid', 'expired') ->> 'code' = 'SENT',
+    'the cooldown allows a replacement code after 60 seconds');
+  update public.owner_email_challenges set expires_at = now() where session_id = 'session-a';
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'expired') ->> 'code' = 'CODE_EXPIRED',
+    'an expired code cannot verify the session');
+
+  for sends in 3..10 loop
+    update public.owner_email_send_limits set last_sent_at = now() - interval '60 seconds' where email = 'a@example.invalid';
+    perform pg_temp.assert(public.owner_mfa_reserve(owner_id, 'session-a', 'a@example.invalid', 'replacement') ->> 'code' = 'SENT',
+      'sends up to the daily cap succeed');
+  end loop;
+  perform pg_temp.assert(public.owner_mfa_reserve(owner_id, 'different-session', 'A@example.invalid', 'ignored') ->> 'code' = 'DAILY_LIMIT',
+    'the eleventh send is rejected across sessions and email case');
+  result := public.owner_mfa_send_state('a@example.invalid', clock_timestamp());
+  perform pg_temp.assert((result ->> 'sendsLeftToday')::integer = 0 and (result ->> 'dailyResetInSeconds')::integer > 0,
+    'status reports an exhausted daily budget');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'expired') ->> 'code' = 'CODE_INVALID'
+    and public.owner_mfa_verify(owner_id, 'session-a', 'replacement') ->> 'code' = 'VERIFIED',
+    'resend invalidates the old code and resets attempts');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'replacement') ->> 'code' = 'NO_ACTIVE_CODE',
+    'successful verification consumes the code');
+  reset role;
+end;
+$$;
+
+insert into public.owner_mfa_sessions (session_id, user_id)
+  values ('session-b', '00000000-0000-4000-8000-00000000000b');
+
+set local role authenticated;
+set local request.jwt.claims = '{"session_id":"different-session"}';
+select pg_temp.assert(public.owner_mfa_access() = 'MFA_REQUIRED'
+  and not exists (select from public.shops), 'a new session of a verified owner is still gated');
+set local request.jwt.claims = '{"session_id":"session-a"}';
+select pg_temp.assert(public.owner_mfa_access() = 'VERIFIED', 'the verified session unlocks its owner');
 select pg_temp.assert((select array_agg(slug) = array['pilot-staging-ice-cream'] from public.shops),
   'owner A selects only the assigned shop');
 select pg_temp.assert((select count(*) = 2 and bool_and(name <> 'Box') from public.menu_items),
@@ -202,6 +274,8 @@ select pg_temp.assert(
 select pg_temp.assert((select unit_price_cents = 800 from public.order_items), 'menu edits do not change line snapshots');
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000b';
+select pg_temp.assert(not public.owner_mfa_verified(), 'another user cannot use a verified owner session ID');
+set local request.jwt.claims = '{"session_id":"session-b"}';
 select pg_temp.assert((select array_agg(slug) = array['pilot-staging-cookies'] from public.shops),
   'owner B selects only the assigned shop');
 select pg_temp.assert((select array_agg(name) = array['Box'] from public.menu_items), 'owner B sees only own menu');
@@ -213,6 +287,7 @@ select pg_temp.assert((select status = 'cancelled' and cancelled_at is not null 
   'owner B cancels own placed order');
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000c';
+select pg_temp.assert(public.owner_mfa_access() = 'SHOP_NOT_PROVISIONED', 'MFA endpoints can reject a user without membership');
 select pg_temp.assert(
   not exists (select from public.shops)
   and not exists (select from public.shop_members)
