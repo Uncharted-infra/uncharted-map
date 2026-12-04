@@ -119,7 +119,7 @@ export function DashboardShell({ shop, isSignedIn, children }: { shop: Shop; isS
         </div>
       </div>
 
-      <AgentThreadProvider key={`${shop.id}:${role}:${access}`} shopId={shop.id} pickupOrders={pickupOrders}>
+      <AgentThreadProvider key={`${shop.id}:${role}:${access}`} shopId={shop.id}>
       <div className="m-3 flex min-w-0 flex-1 flex-col rounded-base border-2 border-border bg-secondary-background shadow-shadow lg:ml-0">
         <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b-2 border-border px-4 py-4 min-[390px]:px-5 lg:px-8">
           <h1 className="font-display text-[28px] leading-9 font-extrabold md:text-[32px] md:leading-10">{title}</h1>
