@@ -161,20 +161,19 @@ test("AuthOtpRateLimiter enforces cooldown, per-email cap, and per-IP cap", () =
   );
 });
 
-test("evaluateOwnerAccess gates on verified shop_members, blocks unprovisioned accounts, and supports TID-40 aal2 MFA", async () => {
+test("evaluateOwnerAccess gates shop data on a provisioned, email-verified session", async () => {
+  const noShopRead = async () => assert.fail("owner data was read before MFA");
   const mockResult = await evaluateOwnerAccess({
     hasSupabaseEnv: false,
-    getUser: async () => null,
-    getAssuranceLevel: async () => ({ currentLevel: null, nextLevel: null }),
-    getOwnerShop: async () => null,
+    getMfaAccess: async () => assert.fail("mock mode does not check MFA"),
+    getOwnerShop: noShopRead,
   });
   assert.equal(mockResult.status, "mock");
 
   const unauthResult = await evaluateOwnerAccess({
     hasSupabaseEnv: true,
-    getUser: async () => null,
-    getAssuranceLevel: async () => ({ currentLevel: null, nextLevel: null }),
-    getOwnerShop: async () => SAMPLE_SHOP,
+    getMfaAccess: async () => ({ code: "UNAUTHENTICATED" }),
+    getOwnerShop: noShopRead,
   });
   assert.equal(unauthResult.status, "unauthenticated");
   const unauthRes = ownerAccessErrorResponse(unauthResult);
@@ -184,43 +183,31 @@ test("evaluateOwnerAccess gates on verified shop_members, blocks unprovisioned a
   // Signed-in user without shop_members row gets unprovisioned, never demo data
   const unprovResult = await evaluateOwnerAccess({
     hasSupabaseEnv: true,
-    getUser: async () => ({ id: "user-1", email: "new@shop.com" }),
-    getAssuranceLevel: async () => ({ currentLevel: "aal1", nextLevel: "aal1" }),
-    getOwnerShop: async () => null,
+    getMfaAccess: async () => ({ code: "SHOP_NOT_PROVISIONED", user: { id: "user-1", email: "new@shop.com" } }),
+    getOwnerShop: noShopRead,
   });
   assert.equal(unprovResult.status, "unprovisioned");
   const unprovRes = ownerAccessErrorResponse(unprovResult);
   assert.equal(unprovRes.status, 403);
   assert.equal((await unprovRes.json()).code, "SHOP_NOT_PROVISIONED");
 
-  // TID-40 readiness: aal1 fails when requireMfa is enabled
-  const mfaRequiredResult = await evaluateOwnerAccess(
-    {
-      hasSupabaseEnv: true,
-      getUser: async () => ({ id: "user-1", email: "owner@shop.com" }),
-      getAssuranceLevel: async () => ({ currentLevel: "aal1", nextLevel: "aal2" }),
-      getOwnerShop: async () => SAMPLE_SHOP,
-    },
-    { requireMfa: true },
-  );
+  const mfaRequiredResult = await evaluateOwnerAccess({
+    hasSupabaseEnv: true,
+    getMfaAccess: async () => ({ code: "MFA_REQUIRED", user: { id: "user-1", email: "owner@shop.com" } }),
+    getOwnerShop: noShopRead,
+  });
   assert.equal(mfaRequiredResult.status, "mfa_required");
   const mfaRes = ownerAccessErrorResponse(mfaRequiredResult);
   assert.equal(mfaRes.status, 403);
   assert.equal((await mfaRes.json()).code, "MFA_REQUIRED");
 
-  // aal2 + verified shop_members succeeds
-  const authorizedResult = await evaluateOwnerAccess(
-    {
-      hasSupabaseEnv: true,
-      getUser: async () => ({ id: "user-1", email: "owner@shop.com" }),
-      getAssuranceLevel: async () => ({ currentLevel: "aal2", nextLevel: "aal2" }),
-      getOwnerShop: async () => SAMPLE_SHOP,
-    },
-    { requireMfa: true },
-  );
+  const authorizedResult = await evaluateOwnerAccess({
+    hasSupabaseEnv: true,
+    getMfaAccess: async () => ({ code: "VERIFIED", user: { id: "user-1", email: "owner@shop.com" } }),
+    getOwnerShop: async () => SAMPLE_SHOP,
+  });
   assert.equal(authorizedResult.status, "authorized");
   assert.equal(authorizedResult.shop.id, SAMPLE_SHOP.id);
-  assert.equal(authorizedResult.aal, "aal2");
 
   // Application-layer cross-shop guard
   assert.doesNotThrow(() => assertOwnerShopId(SAMPLE_SHOP, SAMPLE_SHOP.id));

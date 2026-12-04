@@ -2,7 +2,7 @@ import type { CookieOptions } from "@supabase/ssr";
 import { z } from "zod";
 
 const DUMMY_ORIGIN = "https://uncharted.local";
-const DISALLOWED_REDIRECT_PREFIXES = ["/auth/callback", "/auth/signout", "/api/auth"];
+const DISALLOWED_REDIRECT_PREFIXES = ["/auth/callback", "/auth/google", "/auth/signout", "/api/auth"];
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const MAILBOX_ATOM_RE = /^[a-z\d!#$%&'*+/=?^_`{|}~-]+$/i;
 const DNS_LABEL_RE = /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i;

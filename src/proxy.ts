@@ -1,10 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { requireOwnerMfa } from "@/lib/auth/mfa-guard";
 import { buildAuthCookieOptions, isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
 import type { Database } from "@/lib/supabase/database.types";
 import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+const PUBLIC_PATHS = ["/", "/login", "/pending", "/signup"];
+
+export function isPublicLeadSubmission(pathname: string, method: string): boolean {
+  return pathname === "/api/leads" && (method === "POST" || method === "OPTIONS");
+}
 
 function isPublic(pathname: string): boolean {
   return (
@@ -17,6 +22,10 @@ function isPublic(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  if (isPublicLeadSubmission(request.nextUrl.pathname, request.method)) {
+    return NextResponse.next({ request });
+  }
+
   // Mock mode: no Supabase configured — no auth gate.
   if (!hasSupabaseEnv()) return NextResponse.next({ request });
 
@@ -64,6 +73,26 @@ export async function proxy(request: NextRequest) {
   if (user && (pathname === "/login" || pathname === "/signup")) {
     const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"), "/dashboard");
     return NextResponse.redirect(new URL(safeNext, request.nextUrl.origin));
+  }
+
+  if (user && (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))) {
+    const access = await requireOwnerMfa(supabase, user);
+    if (access.code === "MFA_REQUIRED") {
+      const headers = { "Cache-Control": "no-store" };
+      let response: NextResponse;
+      if (request.method === "GET" || request.method === "HEAD") {
+        const verify = new URL("/verify", request.nextUrl.origin);
+        verify.searchParams.set("next", sanitizeNextPath(`${pathname}${search}`));
+        response = NextResponse.redirect(verify, { headers });
+      } else {
+        response = NextResponse.json(
+          { ok: false, code: "MFA_REQUIRED", message: "Two-factor verification required." },
+          { status: 403, headers },
+        );
+      }
+      for (const cookie of supabaseResponse.cookies.getAll()) response.cookies.set(cookie);
+      return response;
+    }
   }
 
   return supabaseResponse;

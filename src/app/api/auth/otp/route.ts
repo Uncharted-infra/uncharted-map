@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { GOOGLE_OAUTH_COOKIE, googleOAuthCookieOptions } from "@/lib/auth/google";
 import { authOtpRateLimiter, extractClientIp } from "@/lib/auth/rate-limit";
 import {
   authEmailSchema,
@@ -75,7 +76,8 @@ export async function POST(request: NextRequest) {
   }
 
   const emailRedirectTo = getAuthCallbackUrl(request, parsed.data.next);
-  const supabase = await createClient({ secure: isSecureRequest(request) });
+  const secure = isSecureRequest(request);
+  const supabase = await createClient({ secure });
 
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -110,5 +112,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  response.cookies.set(GOOGLE_OAUTH_COOKIE, "", googleOAuthCookieOptions(secure, 0));
+  return response;
 }

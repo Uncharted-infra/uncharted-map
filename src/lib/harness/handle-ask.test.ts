@@ -24,10 +24,10 @@ const lines = [
 ];
 
 function setup({
-  signedIn = true, aal2 = true, availableMenu = menu, orderLines = lines, weather = true,
+  signedIn = true, mfaVerified = true, availableMenu = menu, orderLines = lines, weather = true,
   modelStatus = 200, sentences, menuItemId, reason = menuItemId === null ? "not_enough_data" : "available_menu",
 }: {
-  signedIn?: boolean; aal2?: boolean; availableMenu?: typeof menu; orderLines?: typeof lines;
+  signedIn?: boolean; mfaVerified?: boolean; availableMenu?: typeof menu; orderLines?: typeof lines;
   weather?: boolean; modelStatus?: number; sentences?: string[]; menuItemId?: string | null; reason?: string;
 } = {}) {
   const requests: URL[] = [];
@@ -38,6 +38,9 @@ function setup({
     global: {
       fetch: async (input) => {
         const url = new URL(String(input));
+        if (url.pathname === "/rest/v1/rpc/owner_mfa_access") {
+          return Response.json(mfaVerified ? "VERIFIED" : "MFA_REQUIRED");
+        }
         requests.push(url);
         switch (url.pathname) {
           case "/rest/v1/shop_members":
@@ -68,10 +71,6 @@ function setup({
   client.auth.getUser = async () => signedIn
     ? { data: { user }, error: null }
     : { data: { user: null }, error: new AuthSessionMissingError() };
-  client.auth.mfa.getAuthenticatorAssuranceLevel = async () => ({
-    data: { currentLevel: aal2 ? "aal2" : "aal1", nextLevel: "aal2", currentAuthenticationMethods: [] },
-    error: null,
-  });
 
   const ask = createAskHandler({
     getClient: async () => client,
@@ -227,9 +226,9 @@ test("auth, MFA and validation reject web and SMS traffic before any pilot data 
     const signedOut = setup({ signedIn: false });
     await expectError(await signedOut.post({ channel }), "UNAUTHENTICATED");
     assert.deepEqual(signedOut.requests, []);
-    const lowAssurance = setup({ aal2: false });
-    await expectError(await lowAssurance.post({ channel }), "MFA_REQUIRED");
-    assert.deepEqual(lowAssurance.requests, []);
+    const unverified = setup({ mfaVerified: false });
+    await expectError(await unverified.post({ channel }), "MFA_REQUIRED");
+    assert.deepEqual(unverified.requests, []);
   }
   const invalid = setup();
   for (const fields of [{ question: "" }, { question: "   " }, { question: "x".repeat(501) }, { channel: "email" }, { shopId: "" }]) {
