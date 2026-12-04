@@ -11,6 +11,10 @@ export function isPublicLeadSubmission(pathname: string, method: string): boolea
   return pathname === "/api/leads" && (method === "POST" || method === "OPTIONS");
 }
 
+export function isPublicLeadSubmission(pathname: string, method: string): boolean {
+  return pathname === "/api/leads" && (method === "POST" || method === "OPTIONS");
+}
+
 function isPublic(pathname: string): boolean {
   return (
     PUBLIC_PATHS.includes(pathname) ||
