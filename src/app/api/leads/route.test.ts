@@ -34,7 +34,7 @@ async function setup(t: TestContext, options: {
     ...originalEnv,
     NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
     SUPABASE_SERVICE_ROLE_KEY: "fixture-service-role",
-    EMAIL_API_KEY: options.email ? "fixture-email" : undefined,
+    RESEND_API_KEY: options.email ? "fixture-email" : undefined,
     TURNSTILE_SECRET_KEY: options.turnstile ? "fixture-turnstile" : undefined,
     VERCEL: "1",
   };

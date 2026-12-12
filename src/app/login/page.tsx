@@ -1,41 +1,35 @@
 import Link from "next/link";
-import { AuthForm } from "@/components/auth/auth-form";
-import { Card } from "@/components/ui/card";
-import { sanitizeNextPath } from "@/lib/auth/security";
-import { siteOrigin } from "@/lib/supabase/env";
+import { ArrowRight } from "lucide-react";
+import { OwnerSignInScreen } from "@/components/auth/owner-sign-in-screen";
+import { Alert } from "@/components/shared-kit/controls";
+import { buttonVariants } from "@/components/ui/button";
+import { ownerSignInDestination } from "@/lib/auth/owner-sign-in";
 
 export const metadata = { title: "Sign in — Uncharted" };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string | string[]; next?: string | string[] }>;
 }) {
   const { error, next } = await searchParams;
-  const safeNext = next ? sanitizeNextPath(next, "/dashboard") : undefined;
+  const googleHref = `/auth/google?${new URLSearchParams({ next: ownerSignInDestination(next) })}`;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5">
-      <Card className="w-full max-w-sm p-6">
-        <Link href={siteOrigin()} className="flex items-center gap-2">
-          <span className="inline-block size-4 border-2 border-border bg-main" />
-          <span className="font-display text-lg font-extrabold tracking-tight">Uncharted</span>
+    <OwnerSignInScreen step={1} title="Sign in to your shop" description="Use the Google account with the same email address you used to sign up for Uncharted.">
+      {(error === "oauth_failed" || error === "email_unverified" || error === "auth") && (
+        <Alert title="Couldn’t sign you in" tone="attention" urgent>
+          {error === "email_unverified" ? "Verify your email with Google, then try again." : "Try signing in with Google again."}
+        </Alert>
+      )}
+      <div className="grid gap-2">
+        <a href={googleHref} className={buttonVariants({ className: "w-full justify-between font-bold" })}>
+          Continue with Google <ArrowRight aria-hidden="true" />
+        </a>
+        <Link href="/signup" className="inline-flex min-h-11 items-center justify-center rounded-base text-sm font-bold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-border focus-visible:outline-none">
+          New to Uncharted? Sign up
         </Link>
-        <h1 className="mt-6 font-display text-3xl font-extrabold tracking-tight">Welcome back</h1>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">
-          We&apos;ll email you a one-time link and code. No password.
-        </p>
-        {error === "auth" && (
-          <p className="mt-3 text-sm font-bold text-main">That link expired — try again.</p>
-        )}
-        <AuthForm mode="login" next={safeNext} />
-        <p className="mt-4 text-center font-mono text-[11px] font-bold text-muted-foreground">
-          New here?{" "}
-          <Link href="/signup" className="text-main hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </Card>
-    </main>
+      </div>
+    </OwnerSignInScreen>
   );
 }

@@ -70,18 +70,18 @@ export async function POST(request: Request) {
     if (!parsed.success) return reply(headers, { ok: false, code: "invalid" });
     if (parsed.data.contactUrl?.trim()) return reply(headers, { ok: true });
 
-    const { TURNSTILE_SECRET_KEY, EMAIL_API_KEY } = serverEnv();
+    const { TURNSTILE_SECRET_KEY, RESEND_API_KEY } = serverEnv();
     if (TURNSTILE_SECRET_KEY && !(await verifyTurnstile(parsed.data.turnstileToken, TURNSTILE_SECRET_KEY))) {
       return reply(headers, { ok: false, code: "spam_suspected" });
     }
 
     const inserted = await store.insertSignup(parsed.data);
-    if (EMAIL_API_KEY) {
+    if (RESEND_API_KEY) {
       const lead = parsed.data;
       after(async () => {
         if (!inserted) return;
         try {
-          await emailNewLead(lead, EMAIL_API_KEY);
+          await emailNewLead(lead, RESEND_API_KEY);
         } catch {
           console.error("Lead was stored, but the signup notification failed.");
         }

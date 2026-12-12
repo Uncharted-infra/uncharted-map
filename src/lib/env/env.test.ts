@@ -33,7 +33,7 @@ test("missing production origin variables default to the public Uncharted domain
   assert.equal(result.trim(), "https://map.uncharted.sh https://uncharted.sh");
 });
 
-for (const name of ["GEMINI_API_KEY", "LLM_API_KEY"] as const) {
+for (const name of ["GEMINI_API_KEY", "LLM_API_KEY", "RESEND_API_KEY"] as const) {
   test(`${name} is optional and server-only`, (t) => {
     setEnv(t, name, "");
     assert.equal(serverEnv()[name], undefined);
