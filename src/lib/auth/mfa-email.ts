@@ -5,7 +5,7 @@ export interface OwnerMfaEmailSender {
 }
 
 export function createOwnerMfaEmailSender(): OwnerMfaEmailSender {
-  const key = serverEnv().EMAIL_API_KEY;
+  const key = serverEnv().RESEND_API_KEY;
   if (!key) throw new Error("MFA email sender is unavailable.");
 
   return {
