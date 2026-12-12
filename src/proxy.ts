@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireOwnerMfa } from "@/lib/auth/mfa-guard";
+import { ownerSignInDestination } from "@/lib/auth/owner-sign-in";
 import { buildAuthCookieOptions, isSecureRequest, sanitizeNextPath } from "@/lib/auth/security";
 import type { Database } from "@/lib/supabase/database.types";
 import { authCookieDomain, hasSupabaseEnv, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
@@ -53,6 +54,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname, search } = request.nextUrl;
+  const isVerifyPage = pathname === "/verify";
 
   if (!user && !isPublic(pathname)) {
     if (pathname.startsWith("/api/")) {
@@ -62,7 +64,9 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    const safeNext = sanitizeNextPath(`${pathname}${search}`, "/dashboard");
+    const safeNext = isVerifyPage
+      ? ownerSignInDestination(request.nextUrl.searchParams.get("next"))
+      : sanitizeNextPath(`${pathname}${search}`, "/dashboard");
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -71,14 +75,22 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname === "/signup")) {
-    const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"), "/dashboard");
+    const safeNext = ownerSignInDestination(request.nextUrl.searchParams.get("next"));
     return NextResponse.redirect(new URL(safeNext, request.nextUrl.origin));
   }
 
-  if (user && (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))) {
+  if (user && (isVerifyPage || pathname === "/dashboard" || pathname.startsWith("/dashboard/"))) {
     const access = await requireOwnerMfa(supabase, user);
-    if (access.code === "MFA_REQUIRED") {
-      const headers = { "Cache-Control": "no-store" };
+    const headers = { "Cache-Control": "no-store" };
+    if (isVerifyPage && access.code !== "MFA_REQUIRED") {
+      const destination = access.code === "SHOP_NOT_PROVISIONED"
+        ? "/pending"
+        : ownerSignInDestination(request.nextUrl.searchParams.get("next"));
+      const response = NextResponse.redirect(new URL(destination, request.nextUrl.origin), { headers });
+      for (const cookie of supabaseResponse.cookies.getAll()) response.cookies.set(cookie);
+      return response;
+    }
+    if (!isVerifyPage && access.code === "MFA_REQUIRED") {
       let response: NextResponse;
       if (request.method === "GET" || request.method === "HEAD") {
         const verify = new URL("/verify", request.nextUrl.origin);

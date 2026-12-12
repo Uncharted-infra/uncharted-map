@@ -183,6 +183,12 @@ begin
   result := public.owner_mfa_send_state('a@example.invalid', clock_timestamp());
   perform pg_temp.assert((result ->> 'sendsLeftToday')::integer = 0 and (result ->> 'dailyResetInSeconds')::integer > 0,
     'status reports an exhausted daily budget');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'xeplacement') ->> 'code' = 'CODE_INVALID',
+    'a same-length hash with a different first byte is rejected');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'replacemenx') ->> 'code' = 'CODE_INVALID',
+    'a same-length hash with a different last byte is rejected');
+  perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', null) ->> 'code' = 'CODE_INVALID',
+    'a null hash is rejected');
   perform pg_temp.assert(public.owner_mfa_verify(owner_id, 'session-a', 'expired') ->> 'code' = 'CODE_INVALID'
     and public.owner_mfa_verify(owner_id, 'session-a', 'replacement') ->> 'code' = 'VERIFIED',
     'resend invalidates the old code and resets attempts');
